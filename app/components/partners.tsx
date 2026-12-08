@@ -3,10 +3,9 @@ import type { partnersPage } from "../services/partners.server";
 
 type Props = {
   data: Awaited<ReturnType<typeof partnersPage>>;
-  partnerRole: "advertiser" | "publisher";
 };
 
-export function Partners({ data, partnerRole: role }: Props) {
+export function Partners({ data }: Props) {
   const fetcher = useFetcher<{
     error?: string;
     saved?: boolean;
@@ -14,8 +13,16 @@ export function Partners({ data, partnerRole: role }: Props) {
   }>();
   const busy = fetcher.state !== "idle";
 
-  const action = (partnerId: string, intent: string, label: string) => (
-    <fetcher.Form method="post">
+  const action = (
+    partnerId: string,
+    intent: string,
+    label: string,
+    incoming = false,
+  ) => (
+    <fetcher.Form
+      method="post"
+      action={incoming ? "/app/placement" : "/app/partners"}
+    >
       <input type="hidden" name="partnerId" value={partnerId} />
       <input type="hidden" name="intent" value={intent} />
       <input type="hidden" name="invitation" value={data.invitation} />
@@ -26,7 +33,23 @@ export function Partners({ data, partnerRole: role }: Props) {
   );
 
   return (
-    <s-page heading={role === "advertiser" ? "Partners" : "Display partners"}>
+    <s-page heading="Partners">
+      <s-section heading="Find stores to work with">
+        <s-paragraph>
+          Choose where your products may be advertised, manage publisher
+          permissions, and connect with stores through the catalogue or an
+          invitation. Each advertising direction requires both stores to agree.
+        </s-paragraph>
+        <s-link href="/app/placement">
+          Manage advertising on my storefront
+        </s-link>
+      </s-section>
+      {!data.shop.advertiserEnabled && (
+        <s-banner tone="info">
+          Your advertiser role is disabled. You can prepare partnerships now and
+          enable advertising in <s-link href="/app">Home</s-link> when ready.
+        </s-banner>
+      )}
       {(fetcher.data?.error || fetcher.data?.saved) && (
         <s-stack direction="block" gap="base">
           {fetcher.data?.error && (
@@ -36,14 +59,11 @@ export function Partners({ data, partnerRole: role }: Props) {
         </s-stack>
       )}
 
-      <s-section heading="Allowed categories" padding="base">
+      <s-section heading="Where my products may appear" padding="base">
         <s-stack direction="block" gap="base">
           <s-paragraph>
-            {role === "advertiser"
-              ? "Choose the niches of stores where your ads may appear."
-              : "Choose the niches of advertisers you accept."}{" "}
-            Both stores must select matching categories and agree to each
-            direction.
+            Choose the niches of stores where your ads may appear. Both stores
+            must select matching categories and agree to each direction.
           </s-paragraph>
           <fetcher.Form method="post">
             <input type="hidden" name="intent" value="categories" />
@@ -65,15 +85,27 @@ export function Partners({ data, partnerRole: role }: Props) {
         </s-stack>
       </s-section>
 
-      <s-section heading="Your permissions" padding="base">
+      <s-section heading="Publishers for my products" padding="base">
         <s-stack direction="block" gap="base">
           {!data.pairs.length && (
-            <s-paragraph>No partners selected yet.</s-paragraph>
+            <s-paragraph>
+              No publishers selected yet. Choose a store in the catalogue or
+              open an invitation below.
+            </s-paragraph>
           )}
           {data.pairs.map((p) => (
             <s-box key={p.id} padding="base" border="base" borderRadius="base">
               <s-stack direction="block" gap="base">
                 <s-heading>{p.partner.name}</s-heading>
+                <s-paragraph>
+                  {p.blocked
+                    ? "Blocked by you"
+                    : !p.selected
+                      ? "Not selected by you"
+                      : p.approved
+                        ? "Approved by publisher"
+                        : "Awaiting publisher approval"}
+                </s-paragraph>
                 <s-paragraph>
                   {p.reason ??
                     "Permissions ready. Ads also require an available product and the publisher's app block."}
@@ -81,12 +113,8 @@ export function Partners({ data, partnerRole: role }: Props) {
                 <s-stack direction="inline" gap="base">
                   {action(
                     p.partner.id,
-                    (role === "advertiser" ? p.selected : p.approved)
-                      ? "revoke"
-                      : "agree",
-                    (role === "advertiser" ? p.selected : p.approved)
-                      ? "Revoke permission"
-                      : "Allow this direction",
+                    p.selected ? "revoke" : "agree",
+                    p.selected ? "Stop advertising here" : "Request placement",
                   )}
                   {action(
                     p.partner.id,
@@ -112,7 +140,7 @@ export function Partners({ data, partnerRole: role }: Props) {
                 label="I agree to list my store in the partner catalogue"
                 checked={data.shop.catalogConsent}
               />
-              <s-button type="submit" disabled={busy}>
+              <s-button type="submit" disabled={busy || data.shop.blocked}>
                 Save catalogue preference
               </s-button>
             </s-stack>
@@ -169,13 +197,14 @@ export function Partners({ data, partnerRole: role }: Props) {
                   </s-paragraph>
                 )}
 
-                {action(
-                  s.id,
-                  "agree",
-                  role === "advertiser"
-                    ? "Select publisher"
-                    : "Approve advertiser",
-                )}
+                <s-stack direction="inline" gap="base">
+                  {action(s.id, "agree", "Advertise my products here")}
+                  {action(s.id, "agree", "Approve ads on my storefront", true)}
+                </s-stack>
+                <s-paragraph>
+                  Incoming advertiser approvals are managed in{" "}
+                  <s-link href="/app/placement">Placement on my store</s-link>.
+                </s-paragraph>
               </s-stack>
             </s-box>
           ))}
@@ -191,7 +220,7 @@ export function Partners({ data, partnerRole: role }: Props) {
 
           <fetcher.Form method="post">
             <input type="hidden" name="intent" value="invite" />
-            <s-button type="submit" disabled={busy}>
+            <s-button type="submit" disabled={busy || data.shop.blocked}>
               Create invitation link
             </s-button>
           </fetcher.Form>
@@ -214,25 +243,6 @@ export function Partners({ data, partnerRole: role }: Props) {
           </Form>
         </s-stack>
       </s-section>
-
-      {role === "publisher" && (
-        <s-section heading="Add the advertising block" padding="base">
-          <s-stack direction="block" gap="base">
-            <s-paragraph>
-              In Online Store → Themes → Customize, add the Partner ads app
-              block to a section that supports apps, then save the theme. The
-              block is not enabled automatically. If no offers qualify it stays
-              hidden.
-            </s-paragraph>
-            <s-link
-              href={`https://${data.shop.domain}/admin/themes/current/editor`}
-              target="_blank"
-            >
-              Open Theme Editor
-            </s-link>
-          </s-stack>
-        </s-section>
-      )}
     </s-page>
   );
 }

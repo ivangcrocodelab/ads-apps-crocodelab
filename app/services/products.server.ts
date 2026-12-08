@@ -241,8 +241,52 @@ export async function removeProduct(domain: string, id: string) {
     });
   });
 }
-// Called before every issuance and paid click. A failed API check always hides the ad.
+export const PRODUCT_VERIFIED_TTL = 30 * 1000;
+const refreshes = new Map<string, Promise<boolean>>();
+
+// Reuse database verification briefly, leaving time for the credit transaction.
+// Webhooks invalidate verifiedAt immediately; never cache eligibility in memory.
+export async function ensureProductsFresh(
+  domain: string,
+  productAdId?: string,
+) {
+  const shop = await getInstalledShop(domain);
+  if (shop.blocked) return false;
+  const records = await db.productAd.findMany({
+    where: {
+      shopId: shop.id,
+      selected: true,
+      ...(productAdId ? { id: productAdId } : {}),
+    },
+  });
+  const cutoff = Date.now() - PRODUCT_VERIFIED_TTL + 10000;
+  if (
+    records.length &&
+    records.every(
+      (record) =>
+        record.active &&
+        record.verifiedAt &&
+        record.verifiedAt.getTime() > cutoff,
+    )
+  )
+    return true;
+  return refreshProducts(domain);
+}
+
+// Share only in-flight work. Failures are not cached, and manual refresh stays fresh.
 export async function refreshProducts(domain: string) {
+  const pending = refreshes.get(domain);
+  if (pending) return pending;
+  const refresh = refreshProductsNow(domain);
+  refreshes.set(domain, refresh);
+  try {
+    return await refresh;
+  } finally {
+    if (refreshes.get(domain) === refresh) refreshes.delete(domain);
+  }
+}
+
+async function refreshProductsNow(domain: string) {
   const shop = await getInstalledShop(domain);
   if (shop.blocked) return false;
   const records = await db.productAd.findMany({
@@ -258,11 +302,13 @@ export async function refreshProducts(domain: string) {
       records.map((p) => p.productId),
     );
     verified = true;
-  } catch {
-    reportError("PRODUCT_VERIFICATION_FAILED");
+  } catch (error) {
+    reportError("PRODUCT_VERIFICATION_FAILED", error);
   }
   await db.$transaction(async (tx) => {
     await lockShops(tx, [shop.id]);
+    const unchanged: { id: string; revision: number }[] = [];
+    const unavailable: { id: string; revision: number }[] = [];
     for (const record of records) {
       const data = productData(
         products.find((p) => p?.id === record.productId) ?? null,
@@ -273,13 +319,29 @@ export async function refreshProducts(domain: string) {
           record.productUrl !== data.productUrl ||
           record.imageUrl !== data.imageUrl);
       // A concurrent webhook increments revision: an older API response cannot undo it.
+      if (!data) {
+        unavailable.push({ id: record.id, revision: record.revision });
+        continue;
+      }
+      if (!changed) {
+        unchanged.push({ id: record.id, revision: record.revision });
+        continue;
+      }
       await tx.productAd.updateMany({
         where: { id: record.id, revision: record.revision },
-        data: data
-          ? { ...data, ...(changed ? { revision: { increment: 1 } } : {}) }
-          : { active: false, verifiedAt: null, revision: { increment: 1 } },
+        data: { ...data, revision: { increment: 1 } },
       });
     }
+    if (unchanged.length)
+      await tx.productAd.updateMany({
+        where: { OR: unchanged },
+        data: { active: true, verifiedAt: new Date() },
+      });
+    if (unavailable.length)
+      await tx.productAd.updateMany({
+        where: { OR: unavailable },
+        data: { active: false, verifiedAt: null, revision: { increment: 1 } },
+      });
   });
   return verified;
 }

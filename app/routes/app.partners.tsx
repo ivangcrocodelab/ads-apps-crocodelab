@@ -16,7 +16,5 @@ export async function action({ request }: ActionFunctionArgs) {
   return changePartners(session.shop, "advertiser", await request.formData());
 }
 export default function Page() {
-  return (
-    <Partners data={useLoaderData<typeof loader>()} partnerRole="advertiser" />
-  );
+  return <Partners data={useLoaderData<typeof loader>()} />;
 }

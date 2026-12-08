@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { Prisma } from "@prisma/client";
 import db from "../db.server";
 import { getInstalledShop, NICHES } from "./shops.server";
 import { lockShops } from "./locks.server";
@@ -8,6 +9,44 @@ export const pairInclude = {
   publisher: { include: { categories: true } },
 } as const;
 type Pair = Awaited<ReturnType<typeof getPair>>;
+// Prisma's default relation loading sends separate queries for every relation.
+// The storefront needs one snapshot, without a network round trip per relation.
+export async function getAdPairs(
+  tx: Prisma.TransactionClient,
+  filter: { publisherId: string } | { id: string },
+) {
+  const where =
+    "id" in filter
+      ? Prisma.sql`p."id" = ${filter.id}`
+      : Prisma.sql`p."publisherId" = ${filter.publisherId} AND p.selected AND p.approved`;
+  const rows = await tx.$queryRaw<NonNullable<Pair>[]>(Prisma.sql`
+    SELECT p.*,
+      to_jsonb(a) || jsonb_build_object(
+        'categories', COALESCE((SELECT jsonb_agg(c) FROM "ShopCategoryPreference" c WHERE c."shopId" = a.id), '[]'::jsonb),
+        'account', (SELECT to_jsonb(c) FROM "CreditAccount" c WHERE c."shopId" = a.id)
+      ) AS advertiser,
+      to_jsonb(b) || jsonb_build_object(
+        'categories', COALESCE((SELECT jsonb_agg(c) FROM "ShopCategoryPreference" c WHERE c."shopId" = b.id), '[]'::jsonb)
+      ) AS publisher
+    FROM "Partnership" p
+    JOIN "Shop" a ON a.id = p."advertiserId"
+    JOIN "Shop" b ON b.id = p."publisherId"
+    WHERE ${where}
+    ORDER BY p.id
+  `);
+  // Prisma stores these timestamp-without-time-zone columns as UTC. JSON has
+  // no timezone suffix, so explicitly add it instead of using the server's TZ.
+  for (const pair of rows) {
+    for (const shop of [pair.advertiser, pair.publisher]) {
+      shop.installedAt = new Date(`${shop.installedAt}Z`);
+      shop.createdAt = new Date(`${shop.createdAt}Z`);
+      shop.updatedAt = new Date(`${shop.updatedAt}Z`);
+      if (shop.uninstalledAt)
+        shop.uninstalledAt = new Date(`${shop.uninstalledAt}Z`);
+    }
+  }
+  return rows;
+}
 export function getPair(id: string) {
   return db.partnership.findUnique({ where: { id }, include: pairInclude });
 }

@@ -39,7 +39,7 @@ export async function setupStatus(shopId: string) {
   }
   if (shop.publisherEnabled) {
     if (!shop.categories.some((c) => c.role === "publisher"))
-      messages.push("Choose advertiser categories in Display partners.");
+      messages.push("Choose advertiser categories in Placement on my store.");
     const pairs = await db.partnership.findMany({
       where: { publisherId: shopId },
       include: pairInclude,
@@ -47,7 +47,7 @@ export async function setupStatus(shopId: string) {
     const eligible = pairs.filter((p) => !pairReason(p));
     if (!eligible.length)
       messages.push(
-        "No eligible advertiser: check mutual permissions, categories and advertiser balances in Display partners.",
+        "No eligible advertiser: check mutual permissions, categories and advertiser balances in Placement on my store.",
       );
     else if (
       !(await db.productAd.count({

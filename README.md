@@ -63,7 +63,7 @@ On Windows, use `npm.cmd` instead of `npm` if PowerShell blocks `npm.ps1`. Chang
 
 The development startup runs `scripts/prepare-prisma.mjs` and applies migrations before starting React Router. Shopify CLI supplies the Shopify credentials and app URL to its development process. Separate server or maintenance processes need their own environment configuration.
 
-The checked-in application and callback URLs use `https://example.com` placeholders. Automatic development URL updates are enabled. Set actual hosted URLs before preparing a production release.
+The checked-in application and callback URLs use `https://ads.apps.crocodelab.com`. Automatic development URL updates remain enabled for Shopify CLI development.
 
 ### Testing with two stores
 
@@ -72,11 +72,10 @@ Keep two `shopify app dev` processes running, one per development store. Develop
 Start the first process normally. In a second PowerShell terminal, use a different store and a free theme extension port:
 
 ```powershell
-$env:SHOPIFY_REUSE_PRISMA_CLIENT = '1'
 npm.cmd run dev -- --store second-store.myshopify.com --theme-app-extension-port 9495
 ```
 
-Enter the storefront password when prompted by the CLI. The reuse option verifies the generated Prisma Client version and schema without overwriting the DLL used by the first server. On Windows, avoid regenerating Prisma Client while a server is using it. After changing the schema or Prisma version, stop both processes, run `npm.cmd run setup`, and restart them.
+Enter the storefront password when prompted by the CLI. Startup automatically reuses Prisma Client when its generated schema and version match, without overwriting the DLL used by the first server. The optional `SHOPIFY_REUSE_PRISMA_CLIENT=1` flag enforces reuse and fails if the client is missing or outdated. On Windows, avoid regenerating Prisma Client while a server is using it. After changing the schema or Prisma version, stop both processes, run `npm.cmd run setup`, and restart them.
 
 ## Environment variables
 
@@ -92,6 +91,11 @@ Enter the storefront password when prompted by the CLI. The reuse option verifie
 | `OPERATOR_USER` | HTTP Basic username for `/operator`. |
 | `OPERATOR_PASSWORD` | Operator password; at least 32 characters. |
 | `SHOPIFY_APP_STORE_URL` | Optional HTTPS listing URL on `apps.shopify.com`, used for installation from invitation pages. |
+| `SHOPIFY_APP_PRICING_ENABLED` | Set to `true` to require an active Shopify App Pricing subscription. |
+| `SHOPIFY_APP_HANDLE` | App handle used to build the Shopify App Pricing plan selection URL. |
+| `SHOPIFY_APP_GID` | App GID (`gid://shopify/App/{app_id}`) used by the Partner API. |
+| `SHOPIFY_PARTNER_ORG_ID` | Partner organization ID used by the Partner API. |
+| `SHOPIFY_PARTNER_API_ACCESS_TOKEN` | Partner API access token with the Manage apps permission. |
 | `SHOPIFY_REUSE_PRISMA_CLIENT` | Set to `1` to reuse a compatible generated Prisma Client for a second development process. |
 | `TEST_DATABASE_URL` | Dedicated, migrated PostgreSQL database for integration tests. |
 
@@ -100,15 +104,27 @@ Enter the storefront password when prompted by the CLI. The reuse option verifie
 1. In **Home**, choose a primary niche and enable the advertiser role, publisher role, or both.
 2. In **My products**, select and verify the products you want to advertise.
 3. In **Partners**, choose publisher categories and approve stores that may display your products. Use the directory or invitations to connect with partners.
-4. In **Display partners**, choose advertiser categories and approve stores whose products may appear on your storefront.
+4. In **Placement on my store**, choose advertiser categories and approve stores whose products may appear on your storefront.
 5. As a publisher, manually add the **Partner ads** app block in Shopify's Theme Editor and save the theme.
 6. Use **Balance and statistics** to review credits and activity.
 
 Each advertising direction requires compatible categories, enabled roles and mutual permissions. The advertiser also needs a positive balance and eligible products.
 
-The storefront block requires both marketing and analytics permission through Shopify's Customer Privacy API. It stays hidden when permission is unavailable, no eligible products exist, or loading fails. Products are checked again before offers and clicks are accepted.
+The storefront block requires both marketing and analytics permission through Shopify's Customer Privacy API. It stays hidden when permission is unavailable, no eligible products exist, or loading fails. Offers and clicks reuse successful product checks for up to 20 seconds; older or webhook-invalidated records require an API refresh. Concurrent refreshes for one store share the same in-flight request within a server process. Eligibility is still checked in the transaction with a maximum verification age of 30 seconds.
 
 Invitation pages use `SHOPIFY_APP_STORE_URL` for new installations. Without that setting, they show a connection code for stores that already have the app, but do not offer a new installation.
+
+## App pricing
+
+The app uses Shopify App Pricing. Plans, prices and trials are configured in the Partner Dashboard; the codebase does not define charges or plan prices.
+
+To activate the subscription gate:
+
+1. Configure at least one plan, set its welcome link to `https://ads.apps.crocodelab.com/app`, and enable Shopify App Pricing in the Partner Dashboard.
+2. Set `SHOPIFY_APP_PRICING_ENABLED=true` and provide the app handle, app GID, Partner organization ID and Partner API access token.
+3. Deploy and test plan approval, decline, upgrade and downgrade on a development store.
+
+When enabled, the `/app` loader checks the Partner API `activeSubscription` query, redirects merchants without a subscription to the Shopify-hosted plan selection page, and caches subscription status for five minutes. The gate stays disabled unless `SHOPIFY_APP_PRICING_ENABLED=true` and all Partner API values are set.
 
 ## Project structure
 
@@ -129,6 +145,10 @@ tests/                     Database integration and storefront tests
 
 The storefront uses the `/apps/partner-ads` app proxy, mapped to `/proxy` routes. The operator console is available at `/operator` and uses HTTP Basic authentication and CSRF protection.
 
+Product cards link to the same-origin app proxy click handler. Navigation (including keyboard, modifier, middle clicks and opening through the context menu) verifies the offer and completes atomic credit accounting before redirecting to the partner's HTTPS product URL. Rejected requests do not redirect. Reusing a consumed token never transfers another credit. Opening the context menu alone sends no accounting request. Cards request fresh offers before their tokens expire, and expired cards refresh when the visitor returns to the tab. Refresh failures keep the block hidden.
+
+Storefront partner eligibility is loaded with a single SQL join. Token issuance and unchanged product verification use batched writes to reduce database round trips. Shop locks and credit transfers remain transactional. Proxy responses include `Server-Timing` for authentication and ad/click processing. Server logs distinguish click rejection reasons and include safe Prisma error codes (such as `P2028`) without logging tokens, request URLs or exception messages.
+
 ## Validation
 
 ```sh
@@ -136,6 +156,7 @@ npm run typecheck
 npm run lint
 npm run build
 npm run test:storefront
+npm run test:products-refresh
 ```
 
 Database integration tests require a dedicated test database with migrations applied. Set `TEST_DATABASE_URL` to that database, then run:

@@ -3,13 +3,13 @@ import type { Prisma } from "@prisma/client";
 import { isbot } from "isbot";
 import db from "../db.server";
 import { lockShops } from "./locks.server";
-import { pairInclude, pairReason } from "./partners.server";
-import { refreshProducts } from "./products.server";
+import { getAdPairs, pairReason } from "./partners.server";
+import { ensureProductsFresh, PRODUCT_VERIFIED_TTL } from "./products.server";
 import { signClick, verifyClick } from "./tokens.server";
-import { reportError } from "./diagnostics.server";
+import { reportError, rejectClick } from "./diagnostics.server";
 
 const TOKEN_TTL = 5 * 60 * 1000;
-const VERIFIED_TTL = 30 * 1000;
+const VERIFIED_TTL = PRODUCT_VERIFIED_TTL;
 export function automaticRequest(request: Request) {
   const ua = request.headers.get("user-agent");
   return (
@@ -38,7 +38,7 @@ export async function takeQuota(
 }
 export async function issueAds(
   domain: string,
-  refresh: (domain: string) => Promise<unknown> = refreshProducts,
+  refresh: (domain: string) => Promise<unknown> = ensureProductsFresh,
 ) {
   const publisher = await db.shop.findUnique({ where: { domain } });
   if (
@@ -48,19 +48,10 @@ export async function issueAds(
     !publisher.publisherEnabled
   )
     return [];
-  if (
-    !(await db.$transaction((tx) =>
-      takeQuota(tx, `loads:${publisher.id}`, 120),
-    ))
-  )
-    return [];
+  if (!(await takeQuota(db, `loads:${publisher.id}`, 120))) return [];
   await db.blockLoad.create({ data: { publisherId: publisher.id } });
   const candidates = (
-    await db.partnership.findMany({
-      where: { publisherId: publisher.id, selected: true, approved: true },
-      include: pairInclude,
-      orderBy: { id: "asc" },
-    })
+    await getAdPairs(db, { publisherId: publisher.id })
   ).filter((p) => !pairReason(p));
   const cards: {
     title: string;
@@ -78,16 +69,13 @@ export async function issueAds(
     if (cards.length >= 3) break;
     try {
       await refresh(candidate.advertiser.domain);
-    } catch {
-      reportError("ADS_REFRESH_FAILED");
+    } catch (error) {
+      reportError("ADS_REFRESH_FAILED", error);
       continue;
     }
     const issued = await db.$transaction(async (tx) => {
       await lockShops(tx, [candidate.advertiserId, publisher.id]);
-      const pair = await tx.partnership.findUnique({
-        where: { id: candidate.id },
-        include: pairInclude,
-      });
+      const [pair] = await getAdPairs(tx, { id: candidate.id });
       if (pairReason(pair) || !pair) return [];
       const products = await tx.productAd.findMany({
         where: {
@@ -109,22 +97,21 @@ export async function issueAds(
         ...products.slice(0, productOffset),
       ];
       const result = [];
+      const tokens: Prisma.ClickTokenCreateManyInput[] = [];
       for (const product of rotated.slice(0, 3 - cards.length)) {
         const nonce = randomBytes(24).toString("hex");
         const expiresAt = new Date(Date.now() + TOKEN_TTL);
-        await tx.clickToken.create({
-          data: {
-            nonce,
-            expiresAt,
-            advertiserId: pair.advertiserId,
-            publisherId: publisher.id,
-            productAdId: product.id,
-            pairId: pair.id,
-            pairVersion: pair.version,
-            productRevision: product.revision,
-            advertiserVersion: pair.advertiser.settingsVersion,
-            publisherVersion: pair.publisher.settingsVersion,
-          },
+        tokens.push({
+          nonce,
+          expiresAt,
+          advertiserId: pair.advertiserId,
+          publisherId: publisher.id,
+          productAdId: product.id,
+          pairId: pair.id,
+          pairVersion: pair.version,
+          productRevision: product.revision,
+          advertiserVersion: pair.advertiser.settingsVersion,
+          publisherVersion: pair.publisher.settingsVersion,
         });
         result.push({
           title: product.title,
@@ -135,6 +122,7 @@ export async function issueAds(
           expiresAt: expiresAt.getTime(),
         });
       }
+      if (tokens.length) await tx.clickToken.createMany({ data: tokens });
       return result;
     });
     cards.push(...issued);
@@ -144,45 +132,47 @@ export async function issueAds(
 export async function countClick(
   domain: string,
   token: string,
-  refresh: (domain: string) => Promise<unknown> = refreshProducts,
+  refresh: (
+    domain: string,
+    productAdId?: string,
+  ) => Promise<unknown> = ensureProductsFresh,
 ) {
   const signed = verifyClick(token);
-  if (!signed) return null;
+  if (!signed) return rejectClick("TOKEN_INVALID");
   const issued = await db.clickToken.findUnique({
     where: { nonce: signed.nonce },
   });
   if (
     !issued ||
-    issued.expiresAt.getTime() !== signed.expiresAt ||
-    Date.now() - issued.createdAt.getTime() < 300
+    issued.expiresAt.getTime() !== signed.expiresAt
   )
-    return null;
+    return rejectClick("TOKEN_MISSING_OR_MISMATCHED");
   const advertiser = await db.shop.findUnique({
     where: { id: issued.advertiserId },
   });
-  if (!advertiser) return null;
+  if (!advertiser) return rejectClick("ADVERTISER_MISSING");
   try {
-    await refresh(advertiser.domain);
-  } catch {
-    reportError("CLICK_REFRESH_FAILED");
+    await refresh(advertiser.domain, issued.productAdId);
+  } catch (error) {
+    reportError("CLICK_REFRESH_FAILED", error);
     return null;
   }
   return db.$transaction(async (tx) => {
     await lockShops(tx, [issued.advertiserId, issued.publisherId]);
-    const publisher = await tx.shop.findUnique({
-      where: { id: issued.publisherId },
-    });
+    const [pair] = await getAdPairs(tx, { id: issued.pairId });
+    const publisher = pair?.publisher;
     if (
       !publisher ||
       publisher.domain !== domain ||
       publisher.uninstalledAt ||
       publisher.blocked
     )
-      return null;
+      return rejectClick("PUBLISHER_UNAVAILABLE");
     const current = await tx.clickToken.findUnique({
       where: { nonce: issued.nonce },
     });
-    if (!current || current.expiresAt <= new Date()) return null;
+    if (!current || current.expiresAt <= new Date())
+      return rejectClick("TOKEN_EXPIRED");
     const product = await tx.productAd.findUnique({
       where: { id: current.productAdId },
     });
@@ -194,13 +184,9 @@ export async function countClick(
       !product.verifiedAt ||
       product.verifiedAt.getTime() < Date.now() - VERIFIED_TTL
     )
-      return null;
-    const pair = await tx.partnership.findUnique({
-      where: { id: current.pairId },
-      include: pairInclude,
-    });
+      return rejectClick("PRODUCT_UNAVAILABLE");
     if (!pair || pair.advertiser.uninstalledAt || pair.advertiser.blocked)
-      return null;
+      return rejectClick("PARTNER_UNAVAILABLE");
     if (current.consumedAt) return { url: product.productUrl, counted: false };
     if (
       pairReason(pair) ||
@@ -209,7 +195,7 @@ export async function countClick(
       pair.advertiser.settingsVersion !== current.advertiserVersion ||
       publisher.settingsVersion !== current.publisherVersion
     )
-      return null;
+      return rejectClick("OFFER_CHANGED");
     if (!(await takeQuota(tx, `clicks:${publisher.id}`, 30))) {
       await tx.clickToken.update({
         where: { nonce: current.nonce },
@@ -221,23 +207,23 @@ export async function countClick(
       where: { shopId: current.advertiserId, balance: { gte: 1 } },
       data: { balance: { decrement: 1 } },
     });
-    if (debit.count !== 1) return null;
+    if (debit.count !== 1) return rejectClick("NO_CREDITS");
     await tx.creditAccount.update({
       where: { shopId: current.publisherId },
       data: { balance: { increment: 1 } },
     });
-    await tx.creditOperation.create({
+    const operation = await tx.creditOperation.create({
       data: {
         idempotencyKey: `click:${current.nonce}`,
         kind: "CLICK",
         reason: "Partner ad click",
-        entries: {
-          create: [
-            { shopId: current.advertiserId, amount: -1 },
-            { shopId: current.publisherId, amount: 1 },
-          ],
-        },
       },
+    });
+    await tx.creditEntry.createMany({
+      data: [
+        { operationId: operation.id, shopId: current.advertiserId, amount: -1 },
+        { operationId: operation.id, shopId: current.publisherId, amount: 1 },
+      ],
     });
     await tx.clickToken.update({
       where: { nonce: current.nonce },

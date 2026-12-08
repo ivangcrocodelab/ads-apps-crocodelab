@@ -14,6 +14,7 @@
   };
   function hide(element) {
     clearTimeout(expiryTimers.get(element));
+    expiryTimers.delete(element);
     deadlines.delete(element);
     controllers.get(element)?.abort();
     controllers.delete(element);
@@ -22,12 +23,15 @@
   }
   async function load(element) {
     hide(element);
-    if (!allowed()) return;
+    if (!element.isConnected || !allowed()) return;
     const path = element.dataset.proxyPath;
     if (!/^\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+$/.test(path || "")) return;
     const controller = new AbortController();
     controllers.set(element, controller);
-    const timeout = setTimeout(() => controller.abort(), 6000);
+    const timeout = setTimeout(() => {
+      console.warn("[Partner ads] Loading timed out after 30 seconds.");
+      controller.abort();
+    }, 30000);
     const startedAt = Date.now();
     try {
       const response = await fetch(`${path}/ads?consent=1`, {
@@ -38,6 +42,7 @@
       if (!response.ok) return;
       const result = await response.json();
       if (
+        !element.isConnected ||
         controllers.get(element) !== controller ||
         !allowed() ||
         controller.signal.aborted ||
@@ -70,13 +75,17 @@
         label.className = "partner-ads__label";
         label.textContent = "Partner ad";
         const link = document.createElement("a");
+        // Every navigation, including opening a new tab from the context menu,
+        // goes through the server's atomic accounting and checked redirect.
         link.href = `${path}/click?token=${encodeURIComponent(card.token)}&gesture=1&consent=1`;
         link.rel = "sponsored nofollow noreferrer";
         const guard = (event) => {
           if (!event.isTrusted || !allowed() || Date.now() >= cardDeadline) {
             event.preventDefault();
             hide(element);
+            return false;
           }
+          return true;
         };
         link.addEventListener("click", guard);
         link.addEventListener("auxclick", guard);
@@ -107,22 +116,29 @@
         deadlines.set(element, deadline);
         expiryTimers.set(
           element,
-          setTimeout(() => hide(element), deadline - Date.now()),
+          setTimeout(() => load(element), deadline - Date.now()),
         );
       }
     } catch {
       if (controllers.get(element) === controller) hide(element);
     } finally {
       clearTimeout(timeout);
+      if (controllers.get(element) === controller) controllers.delete(element);
     }
   }
   const refresh = () =>
     document.querySelectorAll("[data-partner-ads]").forEach(load);
   document.addEventListener("visitorConsentCollected", refresh);
   document.addEventListener("shopify:section:load", refresh);
+  document.addEventListener("shopify:section:unload", (event) => {
+    const section = event.target;
+    if (section.matches("[data-partner-ads]")) hide(section);
+    section.querySelectorAll("[data-partner-ads]").forEach(hide);
+  });
   document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") return;
     document.querySelectorAll("[data-partner-ads]").forEach((element) => {
-      if (Date.now() >= (deadlines.get(element) ?? Infinity)) hide(element);
+      if (Date.now() >= (deadlines.get(element) ?? Infinity)) load(element);
     });
   });
   function initialize() {

@@ -14,6 +14,10 @@ import {
   NICHES,
   saveSettings,
 } from "../services/shops.server";
+import {
+  appPricingEnabled,
+  planSelectionUrl,
+} from "../services/partner-api.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await merchantContext(request);
@@ -23,6 +27,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     niches: NICHES,
     status: await setupStatus(shop.id),
     stats: await statistics(shop.id),
+    planUrl: appPricingEnabled() ? planSelectionUrl(session.shop) : null,
   };
 };
 
@@ -33,7 +38,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 };
 
 export default function Index() {
-  const { shop, niches, status, stats } = useLoaderData<typeof loader>();
+  const { shop, niches, status, stats, planUrl } =
+    useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
   const form = useRef<HTMLFormElement>(null);
   const [editedVersion, setEditedVersion] = useState<string | null>(null);
@@ -50,7 +56,7 @@ export default function Index() {
   const busy = fetcher.state !== "idle";
 
   return (
-    <s-page heading="Affiliate advertising">
+    <s-page heading="Home">
       <s-section heading={shop.name}>
         <s-paragraph>Balance: {shop.account?.balance ?? 0} credits</s-paragraph>
         {shop.blocked && (
@@ -59,6 +65,28 @@ export default function Index() {
             stopped.
           </s-banner>
         )}
+      </s-section>
+
+      <s-section heading="Your workspace">
+        <s-stack direction="block" gap="base">
+          <s-link href="/app/products">
+            My products ? choose products to advertise
+          </s-link>
+          <s-link href="/app/partners">
+            Partners ? find stores and arrange placements
+          </s-link>
+          <s-link href="/app/placement">
+            Placement on my store ? manage incoming ads and the app block
+          </s-link>
+          <s-link href="/app/balance">
+            Balance and statistics ? review credits and clicks
+          </s-link>
+          {planUrl && (
+            <s-link href={planUrl} target="_blank">
+              Change pricing plan
+            </s-link>
+          )}
+        </s-stack>
       </s-section>
 
       <s-section heading="Store settings">

@@ -5,17 +5,37 @@ import process from "node:process";
 
 const require = createRequire(import.meta.url);
 
-if (process.env.SHOPIFY_REUSE_PRISMA_CLIENT === "1") {
+function clientIsCurrent() {
   const schema = readFileSync("prisma/schema.prisma", "utf8");
-  const generated = readFileSync("node_modules/.prisma/client/schema.prisma", "utf8");
-  const { Prisma } = require("@prisma/client");
-  const { version } = require("prisma/package.json");
-  if (schema !== generated || Prisma.prismaVersion.client !== version) {
-    throw new Error("Prisma Client is outdated. Stop dev servers and run npm run setup before restarting them.");
+  try {
+    const generated = readFileSync(
+      "node_modules/.prisma/client/schema.prisma",
+      "utf8",
+    );
+    const { Prisma } = require("@prisma/client");
+    const { version } = require("prisma/package.json");
+    return schema === generated && Prisma?.prismaVersion?.client === version;
+  } catch (error) {
+    if (error.code === "ENOENT" || error.code === "MODULE_NOT_FOUND")
+      return false;
+    throw error;
   }
-  console.log("Reusing the current Prisma Client for an additional dev server.");
+}
+
+// Windows locks the engine DLL while a dev server is using it. Do not run
+// generate on every startup when the installed client already matches.
+if (clientIsCurrent()) {
+  console.log("Reusing the current Prisma Client (schema and version match).");
+} else if (process.env.SHOPIFY_REUSE_PRISMA_CLIENT === "1") {
+  throw new Error(
+    "Prisma Client is missing or outdated. Stop dev servers and run npm run setup before restarting them.",
+  );
 } else {
-  const result = spawnSync(process.execPath, [require.resolve("prisma/build/index.js"), "generate"], { stdio: "inherit" });
+  const result = spawnSync(
+    process.execPath,
+    [require.resolve("prisma/build/index.js"), "generate"],
+    { stdio: "inherit" },
+  );
   if (result.error) throw result.error;
   process.exitCode = result.status ?? 1;
 }

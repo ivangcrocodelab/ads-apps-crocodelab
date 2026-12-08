@@ -45,7 +45,7 @@ export default function Invite() {
       )}
       <h2>2. Connect with your partner</h2>
       <p>
-        Open this app in your Shopify admin, go to Partners or Display partners,
+        Open this app in your Shopify admin, go to Partners,
         and paste this invitation code:
       </p>
       <code>{data.token}</code>

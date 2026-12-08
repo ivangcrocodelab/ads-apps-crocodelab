@@ -40,8 +40,12 @@ export async function action({ request }: ActionFunctionArgs) {
     return { saved: true };
   }
   if (form.get("intent") === "refresh") {
-    await refreshProducts(session.shop);
-    return { saved: true };
+    try {
+      if (await refreshProducts(session.shop)) return { saved: true };
+    } catch {
+      // Report a retryable failure without exposing Shopify or database details.
+    }
+    return { error: "Products could not be verified. Please try again." };
   }
   return addProducts(
     session.shop,

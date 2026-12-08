@@ -20,7 +20,8 @@
     "typecheck": "react-router typegen && tsc --noEmit",
     "test:db": "node scripts/test-database.mjs",
     "maintenance": "node build/maintenance/index.mjs",
-    "test:storefront": "node --test tests/storefront.test.mjs"
+    "test:storefront": "node --test tests/storefront.test.mjs tests/click-route.test.mjs tests/fast-click.test.mjs",
+    "test:products-refresh": "node --test tests/products-refresh.test.mjs tests/products-action.test.mjs"
   },
   "type": "module",
   "engines": {

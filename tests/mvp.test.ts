@@ -9,6 +9,7 @@ import {
 import {
   changePartners,
   getPair,
+  getAdPairs,
   invitationShop,
   pairReason,
   partnersPage,
@@ -312,6 +313,34 @@ test("MVP A/B/C acceptance and security", async (t) => {
       } finally {
         Date.now = now;
       }
+    },
+  );
+  await t.test(
+    "joined storefront snapshot matches Prisma relations and dates",
+    async () => {
+      const pairs = await getAdPairs(db, { publisherId: b.id });
+      assert.ok(pairs.length);
+      for (const pair of pairs) {
+        const original = await getPair(pair.id);
+        const normalize = (value: typeof pair) => ({
+          ...value,
+          advertiser: {
+            ...value.advertiser,
+            categories: [...value.advertiser.categories].sort((a, b) =>
+              `${a.role}:${a.niche}`.localeCompare(`${b.role}:${b.niche}`),
+            ),
+          },
+          publisher: {
+            ...value.publisher,
+            categories: [...value.publisher.categories].sort((a, b) =>
+              `${a.role}:${a.niche}`.localeCompare(`${b.role}:${b.niche}`),
+            ),
+          },
+        });
+        assert.deepEqual(normalize(pair), normalize(original!));
+        assert.deepEqual(await getAdPairs(db, { id: pair.id }), [pair]);
+      }
+      assert.deepEqual(await getAdPairs(db, { id: "missing' OR TRUE --" }), []);
     },
   );
   await t.test("refresh errors emit only a safe diagnostic code", async () => {

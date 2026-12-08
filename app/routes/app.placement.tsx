@@ -2,7 +2,7 @@ import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 import { merchantContext } from "../services/merchant.server";
 import { changePartners, partnersPage } from "../services/partners.server";
-import { Partners } from "../components/partners";
+import { Placement } from "../components/placement";
 export async function loader({ request }: LoaderFunctionArgs) {
   const { session } = await merchantContext(request);
   return partnersPage(
@@ -16,7 +16,5 @@ export async function action({ request }: ActionFunctionArgs) {
   return changePartners(session.shop, "publisher", await request.formData());
 }
 export default function Page() {
-  return (
-    <Partners data={useLoaderData<typeof loader>()} partnerRole="publisher" />
-  );
+  return <Placement data={useLoaderData<typeof loader>()} />;
 }
