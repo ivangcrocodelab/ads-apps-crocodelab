@@ -11,7 +11,7 @@ export default function Index() {
   return (
     <main className={styles.index}>
       <div className={styles.content}>
-        <h1 className={styles.heading}>Affiliate advertising</h1>
+        <h1 className={styles.heading}>Ads app</h1>
         <p>Exchange advertising clicks with approved Shopify partners.</p>
         <p>
           Install this app from Shopify, then open it in your Shopify admin.
