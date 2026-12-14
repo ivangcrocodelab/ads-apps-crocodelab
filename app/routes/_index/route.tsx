@@ -11,12 +11,13 @@ export default function Index() {
   return (
     <main className={styles.index}>
       <div className={styles.content}>
-        <h1 className={styles.heading}>Ads app</h1>
+        <h1 className={styles.heading}>Partner ads</h1>
         <p>Exchange advertising clicks with approved Shopify partners.</p>
         <p>
           Install this app from Shopify, then open it in your Shopify admin.
         </p>
         <a href="https://admin.shopify.com/">Open Shopify admin</a>
+        <a href="/privacy">Privacy Policy</a>
       </div>
     </main>
   );

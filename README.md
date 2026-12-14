@@ -1,4 +1,4 @@
-# Shopify Partner Ads
+# Partner ads
 
 An embedded Shopify app for exchanging product advertising between stores. Merchants can promote their own products, display approved partners' products on their storefront, or enable both roles independently.
 
@@ -105,7 +105,7 @@ Enter the storefront password when prompted by the CLI. Startup automatically re
 2. In **My products**, select and verify the products you want to advertise.
 3. In **Partners**, choose publisher categories and approve stores that may display your products. Use the directory or invitations to connect with partners.
 4. In **Placement on my store**, choose advertiser categories and approve stores whose products may appear on your storefront.
-5. As a publisher, manually add the **Partner ads** app block in Shopify's Theme Editor and save the theme.
+5. As a publisher, open **Placement on my store** and use **Add Partner ads block** to preview the block on the live theme's home page. Move the section and save the theme. Use **Open Theme Editor** to edit an existing block or install it on other templates that support app blocks. The page includes installation and troubleshooting instructions.
 6. Use **Balance and statistics** to review credits and activity.
 
 Each advertising direction requires compatible categories, enabled roles and mutual permissions. The advertiser also needs a positive balance and eligible products.
@@ -192,6 +192,35 @@ npm run maintenance
 Maintenance refreshes selected products for active, unblocked stores and removes expired click tokens, invitations and rate-limit records, plus webhook receipts older than 30 days. Supply the database and Shopify environment variables explicitly; values injected into a running CLI development process are not inherited by a separate maintenance process.
 
 `npm run deploy` deploys Shopify app configuration and extensions. Hosting the web application and database is a separate step; see Shopify's [hosting deployment guide](https://shopify.dev/docs/apps/launch/deployment/deploy-to-hosting-service).
+
+## Release preparation
+
+The public, unauthenticated Privacy Policy route is `/privacy`. After deploying
+the web application, use `https://ads.apps.crocodelab.com/privacy` in the Shopify
+App Store listing. It is also linked from the public landing page and app home.
+Provider: KROKOD Sp. z o.o. (Crocode); privacy contact: welcome@crocodelab.com.
+Confirm hosting locations, subprocessors, log/backup retention and any applicable
+transfer safeguards with the operator before submission; these operational details
+cannot be inferred from this repository.
+
+The React Router packages are pinned together at 7.18.7. Prisma and its client
+remain together at 6.19.3, avoiding a Prisma 7 migration. Scoped npm overrides
+patch `@prisma/config` with `effect` 3.22.6 and `deepmerge-ts` 8.0.2.
+`deepmerge-ts` crosses a major version: keep `npm run test:release`, Prisma generation/validation, route type
+generation and the production build in upgrade checks. Remove these overrides
+when the parent packages adopt fixed versions. Use npm and the checked-in lockfile;
+the other package-manager settings do not duplicate these scoped overrides.
+
+`@react-router/fs-routes` was removed: its `minimatch` 9 dependency is vulnerable,
+and patched minimatch 11 no longer exports the `makeRe` API it uses. Routes are
+registered explicitly in `app/routes.ts`, preserving URLs, IDs and the `/app`
+authentication layout. Add future pages there; file names alone no longer
+register routes. Development tools still have separate minimatch dependencies.
+
+Run `npm audit --omit=dev` for the production dependency audit. Development-only
+advisories need a separate tooling upgrade; a clean production audit does not
+mean the full dependency tree is advisory-free. Real-store verification of the
+theme editor link and a deployed `/privacy` response remain release checks.
 
 ## Further documentation
 

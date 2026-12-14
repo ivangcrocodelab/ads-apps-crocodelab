@@ -56,7 +56,7 @@ export default function Index() {
   const busy = fetcher.state !== "idle";
 
   return (
-    <s-page heading="Home">
+    <s-page heading="Partner ads">
       <s-section heading={shop.name}>
         <s-paragraph>Balance: {shop.account?.balance ?? 0} credits</s-paragraph>
         {shop.blocked && (
@@ -70,16 +70,16 @@ export default function Index() {
       <s-section heading="Your workspace">
         <s-stack direction="block" gap="base">
           <s-link href="/app/products">
-            My products ? choose products to advertise
+            My products: choose products to advertise
           </s-link>
           <s-link href="/app/partners">
-            Partners ? find stores and arrange placements
+            Partners: find stores and arrange placements
           </s-link>
           <s-link href="/app/placement">
-            Placement on my store ? manage incoming ads and the app block
+            Placement on my store: manage incoming ads and the app block
           </s-link>
           <s-link href="/app/balance">
-            Balance and statistics ? review credits and clicks
+            Balance and statistics: review credits and clicks
           </s-link>
           {planUrl && (
             <s-link href={planUrl} target="_blank">
@@ -132,7 +132,7 @@ export default function Index() {
               disabled={shop.blocked || busy}
             />
             <s-paragraph>
-              The roles are independent. You do not need to include an affiliate
+              The roles are independent. You do not need to include a Partner ads
               block to advertise your own products.
             </s-paragraph>
             <s-button
@@ -169,6 +169,9 @@ export default function Index() {
         </s-paragraph>
         <s-paragraph>Block loads are not guaranteed views.</s-paragraph>
         <s-link href="/app/balance">Balance and statistics</s-link>
+      </s-section>
+      <s-section heading="Privacy">
+        <s-link href="/privacy" target="_blank">Privacy Policy</s-link>
       </s-section>
     </s-page>
   );

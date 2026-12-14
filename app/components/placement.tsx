@@ -1,7 +1,11 @@
 import { useFetcher } from "react-router";
 import type { partnersPage } from "../services/partners.server";
 
-type Props = { data: Awaited<ReturnType<typeof partnersPage>> };
+type Props = {
+  data: Awaited<ReturnType<typeof partnersPage>> & {
+    blockEditorUrl: string | null;
+  };
+};
 
 export function Placement({ data }: Props) {
   const fetcher = useFetcher<{ error?: string; saved?: boolean }>();
@@ -94,11 +98,40 @@ export function Placement({ data }: Props) {
 
       <s-section heading="Set up the storefront block">
         <s-stack direction="block" gap="base">
-          <s-paragraph>
-            Open Theme Editor, add the Partner ads app block to a section that
-            supports apps, and save the theme. The block is not enabled
-            automatically.
-          </s-paragraph>
+          <s-ordered-list>
+            <s-list-item>
+              In Home, choose your primary niche, enable Display partners on
+              your site, and save your settings.
+            </s-list-item>
+            <s-list-item>
+              Save your incoming advertiser niches below and approve an
+              advertiser. Both stores must allow the partnership; the advertiser
+              needs available, verified products and credits.
+            </s-list-item>
+            <s-list-item>
+              Use Add Partner ads block below to preview a new Apps section on
+              your live theme&apos;s home page. If the block is already
+              installed, use Open Theme Editor to edit it instead of adding a
+              duplicate.
+            </s-list-item>
+            <s-list-item>
+              Move the section to your preferred position, then click Save in
+              the theme editor. Saving changes the live theme. To use another
+              page, select its template and choose Add section or Add block,
+              then Apps and Partner ads. The section must support app blocks.
+            </s-list-item>
+            <s-list-item>
+              Visit your storefront and grant marketing and analytics permission
+              through your store&apos;s privacy controls to check the block.
+              Repeat installation for each template where you want ads to
+              appear.
+            </s-list-item>
+          </s-ordered-list>
+          {data.blockEditorUrl && (
+            <s-link href={data.blockEditorUrl} target="_blank">
+              Add Partner ads block
+            </s-link>
+          )}
           <s-link
             href={
               "https://" + data.shop.domain + "/admin/themes/current/editor"
@@ -108,8 +141,12 @@ export function Placement({ data }: Props) {
             Open Theme Editor
           </s-link>
           <s-paragraph>
-            The block stays hidden when there are no eligible offers or visitor
-            privacy permission is unavailable.
+            If the block is missing, check both stores&apos; roles, niches and
+            approvals, the advertiser&apos;s products and credit balance, and
+            that the block was saved on the correct template. The block stays
+            hidden when there are no eligible offers or visitor privacy
+            permission is unavailable. Configure Shopify customer privacy
+            settings and a compatible consent banner before testing.
           </s-paragraph>
         </s-stack>
       </s-section>

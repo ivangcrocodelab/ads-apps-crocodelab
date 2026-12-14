@@ -173,7 +173,7 @@ export default function Products() {
               <s-checkbox
                 name="rights"
                 value="true"
-                label="I have the rights so use the selected product images and content in partner advertising."
+                label="I have the rights to use the selected product images and content in partner advertising."
                 required
               />
             </div>
