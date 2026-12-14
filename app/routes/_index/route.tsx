@@ -17,7 +17,10 @@ export default function Index() {
           Install this app from Shopify, then open it in your Shopify admin.
         </p>
         <a href="https://admin.shopify.com/">Open Shopify admin</a>
-        <a href="/privacy">Privacy Policy</a>
+        <nav className={styles.legalLinks} aria-label="Legal">
+          <a href="/privacy-policy">Privacy Policy</a>
+          <a href="/terms-of-service">Terms of Service</a>
+        </nav>
       </div>
     </main>
   );

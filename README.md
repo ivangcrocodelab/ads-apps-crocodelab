@@ -207,7 +207,7 @@ The test runner refuses to start without `TEST_DATABASE_URL`. Tests exercise rea
 Storefront tests cover block visibility, privacy consent, safe card rendering,
 click navigation, duplicate-click handling, product freshness and timing
 diagnostics. Product tests cover refresh reuse, invalidation, concurrency and
-selection actions. Release tests cover explicit routes (including `/privacy`),
+selection actions. Release tests cover explicit routes (including the public legal pages),
 theme editor links and Prisma configuration compatibility. The action-origin
 tests run separately (there is no npm script for them) and check forwarded form
 submissions and per-process host configuration. These checks do not replace
@@ -251,9 +251,12 @@ arrange periodic execution separately in the hosting environment.
 
 ## Release preparation
 
-The public, unauthenticated Privacy Policy route is `/privacy`. After deploying
-the web application, use `https://ads.apps.crocodelab.com/privacy` in the Shopify
-App Store listing. It is also linked from the public landing page and app home.
+The public, unauthenticated legal pages are `/privacy-policy` and `/terms-of-service`.
+After deploying the web application, use
+`https://ads.apps.crocodelab.com/privacy-policy` and
+`https://ads.apps.crocodelab.com/terms-of-service` in the Shopify App Store listing.
+Both are linked from the public landing page and app home. The old `/privacy`
+address permanently redirects to `/privacy-policy`.
 Provider: KROKOD Sp. z o.o. (Crocode); privacy contact: welcome@crocodelab.com.
 Confirm hosting locations, subprocessors, log/backup retention and any applicable
 transfer safeguards with the operator before submission; these operational details
@@ -276,7 +279,7 @@ register routes. Development tools still have separate minimatch dependencies.
 Run `npm audit --omit=dev` for the production dependency audit. Development-only
 advisories need a separate tooling upgrade; a clean production audit does not
 mean the full dependency tree is advisory-free. Real-store verification of the
-theme editor link and a deployed `/privacy` response remain release checks.
+theme editor link and deployed legal-page responses remain release checks.
 
 ## Further documentation
 

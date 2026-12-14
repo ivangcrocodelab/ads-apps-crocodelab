@@ -170,8 +170,11 @@ export default function Index() {
         <s-paragraph>Block loads are not guaranteed views.</s-paragraph>
         <s-link href="/app/balance">Balance and statistics</s-link>
       </s-section>
-      <s-section heading="Privacy">
-        <s-link href="/privacy" target="_blank">Privacy Policy</s-link>
+      <s-section heading="Legal">
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
+          <s-link href="/privacy-policy" target="_blank">Privacy Policy</s-link>
+          <s-link href="/terms-of-service" target="_blank">Terms of Service</s-link>
+        </div>
       </s-section>
     </s-page>
   );

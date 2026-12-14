@@ -27,6 +27,8 @@ test("explicit routes preserve public endpoints and authenticated app nesting", 
   const publicEndpoints = {
     "/": "routes/_index/route.tsx",
     "/privacy": "routes/privacy.tsx",
+    "/privacy-policy": "routes/privacy-policy.tsx",
+    "/terms-of-service": "routes/terms-of-service.tsx",
     "/health": "routes/health.tsx",
     "/auth/login": "routes/auth.login/route.tsx",
     "/auth/callback": "routes/auth.$.tsx",
