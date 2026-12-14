@@ -23,7 +23,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       url.searchParams.get("consent") !== "1"
     )
       return Response.json({ cards: [] }, { headers });
-    const cards = await issueAds(session.shop);
+    const cards = await issueAds(session.shop, undefined, timing.measure);
     timing.mark("ads");
     headers["Server-Timing"] = timing.header();
     return Response.json({ cards, serverTime: Date.now() }, { headers });

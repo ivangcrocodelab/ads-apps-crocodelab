@@ -10,13 +10,14 @@ The project uses React Router 7, React 19, TypeScript, Shopify App Bridge and Po
 - Partner discovery, invitation links and connection codes.
 - Directional partner permissions: both stores must approve each advertising direction. Approving one direction does not enable the reverse direction.
 - Selection of up to 10 products for advertising, with product availability checks.
-- A **Partner ads** theme app block that displays eligible partner products.
+- A **Partner ads** theme app block that displays up to three eligible partner products, with rotating partners and products and automatic offer renewal.
 - Click-based credits: an accepted click transfers one credit from the advertiser to the publisher. Stores receive 20 one-time welcome credits; advertising pauses at zero balance.
-- Balance history, advertising statistics and setup diagnostics.
+- Balance history (the latest 50 operations), earned/spent credits, block loads, incoming/outgoing clicks and setup diagnostics.
+- Optional subscription access through Shopify App Pricing, with a plan-management link on Home.
 - An operator console for blocking stores, hiding ads and granting promotional credits with a required reason.
 - Product update/delete, uninstall, scope-update and privacy compliance webhook handlers.
 
-The app does not implement payments, order tracking, customer profiles or tracking pixels.
+Advertising credits are internal units; the app does not sell credits or implement order tracking, customer profiles or tracking pixels. Subscription billing, when enabled, is handled through Shopify App Pricing.
 
 ## Project status
 
@@ -75,7 +76,20 @@ Start the first process normally. In a second PowerShell terminal, use a differe
 npm.cmd run dev -- --store second-store.myshopify.com --theme-app-extension-port 9495
 ```
 
-Enter the storefront password when prompted by the CLI. Startup automatically reuses Prisma Client when its generated schema and version match, without overwriting the DLL used by the first server. The optional `SHOPIFY_REUSE_PRISMA_CLIENT=1` flag enforces reuse and fails if the client is missing or outdated. On Windows, avoid regenerating Prisma Client while a server is using it. After changing the schema or Prisma version, stop both processes, run `npm.cmd run setup`, and restart them.
+Enter the storefront password when prompted by the CLI. Startup automatically reuses Prisma Client when its generated schema and version match, without overwriting the DLL used by the first server. Schema comparison ignores CRLF/LF differences. The optional `SHOPIFY_REUSE_PRISMA_CLIENT=1` flag enforces reuse and fails if the client is missing or outdated. On Windows, avoid regenerating Prisma Client while a server is using it. After changing the schema or Prisma version, stop both processes, run `npm.cmd run setup`, and restart them.
+
+### Form submissions behind a proxy
+
+`react-router.config.ts` derives `allowedActionOrigins` from the host (including
+any port) in `SHOPIFY_APP_URL`, falling back to `HOST`. This allows form actions
+through the configured public tunnel when the server receives a local HTTP URL.
+Each development process uses its own public host; no wildcard hosts are added.
+If saving settings returns `400 Bad Request`, check the process's public URL
+and restart it after correcting the environment.
+
+For production, supply `SHOPIFY_APP_URL` when building as well as when running
+the app: React Router includes this configuration in the server build. Rebuild
+when the public host changes.
 
 ## Environment variables
 
@@ -84,7 +98,8 @@ Enter the storefront password when prompted by the CLI. Startup automatically re
 | `DATABASE_URL` | PostgreSQL connection string for application data and Shopify sessions. |
 | `SHOPIFY_API_KEY` | Shopify app client ID; supplied to the development process by Shopify CLI. |
 | `SHOPIFY_API_SECRET` | Shopify app secret; supplied to the development process by Shopify CLI. |
-| `SHOPIFY_APP_URL` | Public application URL for the current environment. |
+| `SHOPIFY_APP_URL` | Public application URL; also supplies the allowed action host at development startup/build time. |
+| `HOST` | Legacy fallback for the public URL in React Router/Vite configuration; prefer `SHOPIFY_APP_URL`. |
 | `SCOPES` | Configured scopes: `read_products,write_app_proxy`. |
 | `CLICK_TOKEN_SECRET` | Secret used to protect click tokens; at least 32 characters. |
 | `BONUS_RETENTION_SECRET` | Secret used to recognize previous welcome-credit grants across reinstalls; at least 32 characters. Keep it stable. |
@@ -106,11 +121,29 @@ Enter the storefront password when prompted by the CLI. Startup automatically re
 3. In **Partners**, choose publisher categories and approve stores that may display your products. Use the directory or invitations to connect with partners.
 4. In **Placement on my store**, choose advertiser categories and approve stores whose products may appear on your storefront.
 5. As a publisher, open **Placement on my store** and use **Add Partner ads block** to preview the block on the live theme's home page. Move the section and save the theme. Use **Open Theme Editor** to edit an existing block or install it on other templates that support app blocks. The page includes installation and troubleshooting instructions.
-6. Use **Balance and statistics** to review credits and activity.
+6. Use **Balance and statistics** to review credits and activity. When subscription access is enabled, use **Change pricing plan** on Home to open plan management.
+
+The theme block's **App proxy path** defaults to `/apps/partner-ads`. Change it
+only if the app proxy URL has been changed in Shopify.
 
 Each advertising direction requires compatible categories, enabled roles and mutual permissions. The advertiser also needs a positive balance and eligible products.
 
 The storefront block requires both marketing and analytics permission through Shopify's Customer Privacy API. It stays hidden when permission is unavailable, no eligible products exist, or loading fails. Offers and clicks reuse successful product checks for up to 20 seconds; older or webhook-invalidated records require an API refresh. Concurrent refreshes for one store share the same in-flight request within a server process. Eligibility is still checked in the transaction with a maximum verification age of 30 seconds.
+
+When a storefront check needs a refresh, it reuses the shop and selected-product
+snapshot it just read, avoiding duplicate database reads before the Shopify API
+request. Revision guards and transactional eligibility checks still apply.
+
+For slow block loads, inspect the `/apps/partner-ads/ads?consent=1` response's
+`Server-Timing` header. `auth` measures app-proxy authentication; `ads` is the
+total ad-service time. Its sub-stages are `ad_setup` (publisher, quota, load record
+and candidate selection), `product_refresh` (freshness checks, Shopify calls and
+refresh writes), and `ad_issue` (locked eligibility checks and token issuance).
+Sub-stage durations accumulate across partners and are already included in
+`ads`; do not add them to that total. Compare these with the browser's request
+duration to distinguish backend work from proxy/network delay. Time before the
+request (page scripts and consent API) and image loading require the browser's
+network timeline. No live-store latency improvement is implied by unit tests.
 
 Invitation pages use `SHOPIFY_APP_STORE_URL` for new installations. Without that setting, they show a connection code for stores that already have the app, but do not offer a new installation.
 
@@ -134,6 +167,7 @@ app/
   routes/                  Merchant pages, invitations, operator, proxy and webhooks
   services/                Partners, products, credits, ads, statistics and maintenance
   db.server.ts             Prisma client
+  routes.ts                Explicit route registration and authenticated nesting
   shopify.server.ts        Shopify authentication and session configuration
 extensions/partner-ads/
   blocks/                  Liquid theme app block
@@ -141,6 +175,7 @@ extensions/partner-ads/
 prisma/                    Database schema and migrations
 scripts/                   Prisma preparation, database tests and maintenance build
 tests/                     Database integration and storefront tests
+react-router.config.ts     Allowed public host for form actions
 ```
 
 The storefront uses the `/apps/partner-ads` app proxy, mapped to `/proxy` routes. The operator console is available at `/operator` and uses HTTP Basic authentication and CSRF protection.
@@ -157,6 +192,8 @@ npm run lint
 npm run build
 npm run test:storefront
 npm run test:products-refresh
+npm run test:release
+node --test tests/action-origins.test.mjs
 ```
 
 Database integration tests require a dedicated test database with migrations applied. Set `TEST_DATABASE_URL` to that database, then run:
@@ -167,7 +204,14 @@ npm run test:db
 
 The test runner refuses to start without `TEST_DATABASE_URL`. Tests exercise real PostgreSQL transactions and create and remove their own records. Shopify responses are mocked. Coverage includes credit concurrency and duplicate clicks, partner permissions, product limits, access revocation, moderation, welcome credits and reinstalls, deletion, authentication and operator protection.
 
-Storefront tests cover block visibility, privacy consent, safe card rendering and rejection of synthetic clicks. They do not replace browser-based visual checks or acceptance testing on Shopify stores.
+Storefront tests cover block visibility, privacy consent, safe card rendering,
+click navigation, duplicate-click handling, product freshness and timing
+diagnostics. Product tests cover refresh reuse, invalidation, concurrency and
+selection actions. Release tests cover explicit routes (including `/privacy`),
+theme editor links and Prisma configuration compatibility. The action-origin
+tests run separately (there is no npm script for them) and check forwarded form
+submissions and per-process host configuration. These checks do not replace
+browser-based visual checks or acceptance testing on Shopify stores.
 
 ### Optional local PostgreSQL helper on Windows
 
@@ -183,6 +227,14 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/local-db.ps1 Sto
 
 `npm run build` builds both the web application and the maintenance entry point. `npm run start` serves the built web application. `npm run docker-start` applies migrations before starting the server.
 
+`GET /health` checks database connectivity with `SELECT 1`, returning `200 ok`
+or `503 unavailable` with caching disabled. The Dockerfile runs the app as the
+`node` user on port 3000 and uses this endpoint for its health check. Supply the
+public app URL during the image build so the action-origin configuration is
+included, and supply database credentials and secrets to the running container.
+The checked-in Dockerfile has no build argument for `SHOPIFY_APP_URL`; wire that
+public value into the build stage before using it for a production image.
+
 After building, run maintenance with:
 
 ```sh
@@ -190,6 +242,10 @@ npm run maintenance
 ```
 
 Maintenance refreshes selected products for active, unblocked stores and removes expired click tokens, invitations and rate-limit records, plus webhook receipts older than 30 days. Supply the database and Shopify environment variables explicitly; values injected into a running CLI development process are not inherited by a separate maintenance process.
+
+The command prints JSON with `checked` and `failed` counts and exits with a
+nonzero status if any store refresh fails. There is no built-in scheduler;
+arrange periodic execution separately in the hosting environment.
 
 `npm run deploy` deploys Shopify app configuration and extensions. Hosting the web application and database is a separate step; see Shopify's [hosting deployment guide](https://shopify.dev/docs/apps/launch/deployment/deploy-to-hosting-service).
 
@@ -226,4 +282,6 @@ theme editor link and a deployed `/privacy` response remain release checks.
 
 - [DECISIONS.md](DECISIONS.md): architecture and implementation tradeoffs.
 - [DB_SCHEMA.md](DB_SCHEMA.md): data models and transaction design.
+- [app-store-review-requirements.md](app-store-review-requirements.md): App Store review preparation notes.
+- [CHANGELOG.md](CHANGELOG.md): upstream Shopify template history, not an application release log.
 - [AGENTS.md](AGENTS.md): repository instructions for coding agents, including use of the Shopify AI Toolkit.

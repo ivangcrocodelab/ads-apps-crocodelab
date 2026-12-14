@@ -35,15 +35,38 @@ export function rejectClick(
   return null;
 }
 
+type AdsStage = "ad_setup" | "product_refresh" | "ad_issue";
+export type TimingMeasure = <T>(
+  stage: AdsStage,
+  task: () => Promise<T>,
+) => Promise<T>;
+
 export function requestTiming() {
   let previous = performance.now();
   const stages: string[] = [];
+  const totals = new Map<AdsStage, number>();
+  const measure: TimingMeasure = async (stage, task) => {
+    const started = performance.now();
+    try {
+      return await task();
+    } finally {
+      totals.set(stage, (totals.get(stage) ?? 0) + performance.now() - started);
+    }
+  };
   return {
+    measure,
     mark(name: "auth" | "ads" | "click") {
       const now = performance.now();
       stages.push(`${name};dur=${(now - previous).toFixed(1)}`);
       previous = now;
     },
-    header: () => stages.join(", "),
+    header: () =>
+      [
+        ...stages,
+        ...Array.from(
+          totals,
+          ([name, duration]) => `${name};dur=${duration.toFixed(1)}`,
+        ),
+      ].join(", "),
   };
 }

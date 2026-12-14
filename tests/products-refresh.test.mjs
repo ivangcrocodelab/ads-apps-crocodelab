@@ -15,6 +15,7 @@ function setup() {
       { id: "ad", productId: "product", active: true, verifiedAt: new Date() },
     ],
     calls: 0,
+    shopReads: 0,
     fail: false,
     blocked: false,
     queries: [],
@@ -68,7 +69,10 @@ function setup() {
     },
     "./locks.server": { lockShops: async () => {} },
     "./shops.server": {
-      getInstalledShop: async () => ({ id: "shop", blocked: state.blocked }),
+      getInstalledShop: async () => {
+        state.shopReads++;
+        return { id: "shop", blocked: state.blocked };
+      },
     },
     "./diagnostics.server": { reportError: () => {} },
   };
@@ -131,8 +135,40 @@ test("blocked stores cannot reuse a fresh verification", async () => {
   assert.equal(state.calls, 0);
 });
 
-test("unchanged products refresh in one guarded write without undoing a webhook", async () => {
-  const { state, refreshProducts } = setup();
+test("stale storefront refresh reads its shop and selected products only once", async () => {
+  const { state, ensureProductsFresh } = setup();
+  state.records[0].verifiedAt = null;
+  await ensureProductsFresh("store");
+  assert.equal(state.calls, 1);
+  assert.equal(state.shopReads, 1);
+  assert.equal(state.queries.length, 1);
+  assert.equal(state.queries[0].where.id, undefined);
+});
+
+test("scoped stale click still refreshes the full catalogue for domain-level sharing", async () => {
+  const { state, ensureProductsFresh } = setup();
+  state.records[0].verifiedAt = null;
+  await ensureProductsFresh("store", "ad");
+  assert.equal(state.calls, 1);
+  assert.equal(state.queries[0].where.id, "ad");
+  assert.equal(state.queries[1].where.id, undefined);
+});
+
+test("storefront snapshots still share an in-flight manual refresh", async () => {
+  const { state, ensureProductsFresh, refreshProducts } = setup();
+  state.records[0].verifiedAt = null;
+  let release;
+  state.gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const requests = [ensureProductsFresh("store"), refreshProducts("store")];
+  release();
+  assert.deepEqual(await Promise.all(requests), [true, true]);
+  assert.equal(state.calls, 1);
+});
+
+test("snapshot refresh batches writes without undoing a concurrent webhook", async () => {
+  const { state, ensureProductsFresh } = setup();
   state.records = Array.from({ length: 10 }, (_, index) => ({
     id: `ad-${index}`,
     productId: `product-${index}`,
@@ -153,7 +189,7 @@ test("unchanged products refresh in one guarded write without undoing a webhook"
   }));
   state.beforeResponse = () =>
     Object.assign(state.records[0], { revision: 1, active: false });
-  await refreshProducts("store");
+  await ensureProductsFresh("store");
   assert.equal(state.updates.length, 1);
   assert.equal(state.records[0].active, false);
   assert.equal(state.records[0].verifiedAt, null);

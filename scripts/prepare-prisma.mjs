@@ -5,6 +5,11 @@ import process from "node:process";
 
 const require = createRequire(import.meta.url);
 
+// Prisma writes LF line endings even when Git checks out the source with CRLF.
+function normalizeLineEndings(schema) {
+  return schema.replace(/\r\n/g, "\n");
+}
+
 function clientIsCurrent() {
   const schema = readFileSync("prisma/schema.prisma", "utf8");
   try {
@@ -14,7 +19,10 @@ function clientIsCurrent() {
     );
     const { Prisma } = require("@prisma/client");
     const { version } = require("prisma/package.json");
-    return schema === generated && Prisma?.prismaVersion?.client === version;
+    return (
+      normalizeLineEndings(schema) === normalizeLineEndings(generated) &&
+      Prisma?.prismaVersion?.client === version
+    );
   } catch (error) {
     if (error.code === "ENOENT" || error.code === "MODULE_NOT_FOUND")
       return false;

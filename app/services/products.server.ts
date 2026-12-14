@@ -1,4 +1,5 @@
 import db from "../db.server";
+import type { ProductAd } from "@prisma/client";
 import { unauthenticated } from "../shopify.server";
 import { lockShops } from "./locks.server";
 import { getInstalledShop } from "./shops.server";
@@ -243,6 +244,7 @@ export async function removeProduct(domain: string, id: string) {
 }
 export const PRODUCT_VERIFIED_TTL = 30 * 1000;
 const refreshes = new Map<string, Promise<boolean>>();
+type RefreshSnapshot = { shopId: string; records: ProductAd[] };
 
 // Reuse database verification briefly, leaving time for the credit transaction.
 // Webhooks invalidate verifiedAt immediately; never cache eligibility in memory.
@@ -270,14 +272,25 @@ export async function ensureProductsFresh(
     )
   )
     return true;
-  return refreshProducts(domain);
+  // Storefront checks already loaded the whole selected catalogue. Reuse that
+  // snapshot instead of reading the same shop and products a second time.
+  // Click checks only loaded one product, so retain the full-store refresh
+  // there: in-flight refreshes are shared by domain, not by product.
+  return sharedRefresh(
+    domain,
+    productAdId ? undefined : { shopId: shop.id, records },
+  );
 }
 
 // Share only in-flight work. Failures are not cached, and manual refresh stays fresh.
 export async function refreshProducts(domain: string) {
+  return sharedRefresh(domain);
+}
+
+async function sharedRefresh(domain: string, snapshot?: RefreshSnapshot) {
   const pending = refreshes.get(domain);
   if (pending) return pending;
-  const refresh = refreshProductsNow(domain);
+  const refresh = refreshProductsNow(domain, snapshot);
   refreshes.set(domain, refresh);
   try {
     return await refresh;
@@ -286,12 +299,18 @@ export async function refreshProducts(domain: string) {
   }
 }
 
-async function refreshProductsNow(domain: string) {
-  const shop = await getInstalledShop(domain);
-  if (shop.blocked) return false;
-  const records = await db.productAd.findMany({
-    where: { shopId: shop.id, selected: true },
-  });
+async function refreshProductsNow(domain: string, snapshot?: RefreshSnapshot) {
+  if (!snapshot) {
+    const shop = await getInstalledShop(domain);
+    if (shop.blocked) return false;
+    snapshot = {
+      shopId: shop.id,
+      records: await db.productAd.findMany({
+        where: { shopId: shop.id, selected: true },
+      }),
+    };
+  }
+  const { shopId, records } = snapshot;
   if (!records.length) return true;
   let products: (Product | null)[] = [];
   let verified = false;
@@ -306,7 +325,7 @@ async function refreshProductsNow(domain: string) {
     reportError("PRODUCT_VERIFICATION_FAILED", error);
   }
   await db.$transaction(async (tx) => {
-    await lockShops(tx, [shop.id]);
+    await lockShops(tx, [shopId]);
     const unchanged: { id: string; revision: number }[] = [];
     const unavailable: { id: string; revision: number }[] = [];
     for (const record of records) {
