@@ -11,15 +11,15 @@ export default function Index() {
   return (
     <main className={styles.index}>
       <div className={styles.content}>
-        <h1 className={styles.heading}>Partner ads</h1>
+        <h1 className={styles.heading}>Advertising app</h1>
         <p>Exchange advertising clicks with approved Shopify partners.</p>
         <p>
           Install this app from Shopify, then open it in your Shopify admin.
         </p>
         <a href="https://admin.shopify.com/">Open Shopify admin</a>
         <nav className={styles.legalLinks} aria-label="Legal">
-          <a href="/privacy-policy">Privacy Policy</a>
-          <a href="/terms-of-service">Terms of Service</a>
+          <a href="https://ads.apps.crocodelab.com/privacy-policy">Privacy Policy</a>
+          <a href="https://ads.apps.crocodelab.com/terms-of-service">Terms of Service</a>
         </nav>
       </div>
     </main>

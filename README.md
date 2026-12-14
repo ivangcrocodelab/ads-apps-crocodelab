@@ -1,4 +1,4 @@
-# Partner ads
+# Advertising app
 
 An embedded Shopify app for exchanging product advertising between stores. Merchants can promote their own products, display approved partners' products on their storefront, or enable both roles independently.
 
@@ -10,7 +10,7 @@ The project uses React Router 7, React 19, TypeScript, Shopify App Bridge and Po
 - Partner discovery, invitation links and connection codes.
 - Directional partner permissions: both stores must approve each advertising direction. Approving one direction does not enable the reverse direction.
 - Selection of up to 10 products for advertising, with product availability checks.
-- A **Partner ads** theme app block that displays up to three eligible partner products, with rotating partners and products and automatic offer renewal.
+- A **Advertising app** theme app block that displays up to three eligible partner products, with rotating partners and products and automatic offer renewal.
 - Click-based credits: an accepted click transfers one credit from the advertiser to the publisher. Stores receive 20 one-time welcome credits; advertising pauses at zero balance.
 - Balance history (the latest 50 operations), earned/spent credits, block loads, incoming/outgoing clicks and setup diagnostics.
 - Optional subscription access through Shopify App Pricing, with a plan-management link on Home.
@@ -120,7 +120,7 @@ when the public host changes.
 2. In **My products**, select and verify the products you want to advertise.
 3. In **Partners**, choose publisher categories and approve stores that may display your products. Use the directory or invitations to connect with partners.
 4. In **Placement on my store**, choose advertiser categories and approve stores whose products may appear on your storefront.
-5. As a publisher, open **Placement on my store** and use **Add Partner ads block** to preview the block on the live theme's home page. Move the section and save the theme. Use **Open Theme Editor** to edit an existing block or install it on other templates that support app blocks. The page includes installation and troubleshooting instructions.
+5. As a publisher, open **Placement on my store** and use **Add Advertising app block** to preview the block on the live theme's home page. Move the section and save the theme. Use **Open Theme Editor** to edit an existing block or install it on other templates that support app blocks. The page includes installation and troubleshooting instructions.
 6. Use **Balance and statistics** to review credits and activity. When subscription access is enabled, use **Change pricing plan** on Home to open plan management.
 
 The theme block's **App proxy path** defaults to `/apps/partner-ads`. Change it
@@ -257,6 +257,10 @@ After deploying the web application, use
 `https://ads.apps.crocodelab.com/terms-of-service` in the Shopify App Store listing.
 Both are linked from the public landing page and app home. The old `/privacy`
 address permanently redirects to `/privacy-policy`.
+Legal-page links always use the production domain, including when the app is
+opened through a development tunnel. The production server must be rebuilt and
+restarted after pulling changes. The internal `partner-ads` proxy path and block
+identifier are retained so existing store placements keep working.
 Provider: KROKOD Sp. z o.o. (Crocode); privacy contact: welcome@crocodelab.com.
 Confirm hosting locations, subprocessors, log/backup retention and any applicable
 transfer safeguards with the operator before submission; these operational details

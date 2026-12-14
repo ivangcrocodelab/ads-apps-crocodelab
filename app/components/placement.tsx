@@ -68,7 +68,7 @@ export function Placement({ data }: Props) {
       <s-section heading="Advertising on your storefront">
         <s-stack direction="block" gap="base">
           <s-paragraph>
-            Choose which advertisers may appear in your Partner ads block. You
+            Choose which advertisers may appear in your Advertising app block. You
             earn one credit for each counted click from your store.
           </s-paragraph>
           <s-paragraph>
@@ -109,7 +109,7 @@ export function Placement({ data }: Props) {
               needs available, verified products and credits.
             </s-list-item>
             <s-list-item>
-              Use Add Partner ads block below to preview a new Apps section on
+              Use Add Advertising app block below to preview a new Apps section on
               your live theme&apos;s home page. If the block is already
               installed, use Open Theme Editor to edit it instead of adding a
               duplicate.
@@ -118,7 +118,7 @@ export function Placement({ data }: Props) {
               Move the section to your preferred position, then click Save in
               the theme editor. Saving changes the live theme. To use another
               page, select its template and choose Add section or Add block,
-              then Apps and Partner ads. The section must support app blocks.
+              then Apps and Advertising app. The section must support app blocks.
             </s-list-item>
             <s-list-item>
               Visit your storefront and grant marketing and analytics permission
@@ -129,7 +129,7 @@ export function Placement({ data }: Props) {
           </s-ordered-list>
           {data.blockEditorUrl && (
             <s-link href={data.blockEditorUrl} target="_blank">
-              Add Partner ads block
+              Add Advertising app block
             </s-link>
           )}
           <s-link

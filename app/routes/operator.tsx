@@ -59,7 +59,7 @@ export default function Operator() {
     <main
       style={{ maxWidth: 960, padding: 24, margin: "auto", lineHeight: 1.6 }}
     >
-      <h1>Partner ads — operator</h1>
+      <h1>Advertising app — operator</h1>
       {result && (
         <p role="status">{"error" in result ? result.error : "Saved"}</p>
       )}

@@ -29,7 +29,7 @@
     const controller = new AbortController();
     controllers.set(element, controller);
     const timeout = setTimeout(() => {
-      console.warn("[Partner ads] Loading timed out after 30 seconds.");
+      console.warn("[Advertising app] Loading timed out after 30 seconds.");
       controller.abort();
     }, 30000);
     const startedAt = Date.now();

@@ -56,7 +56,7 @@ export default function Index() {
   const busy = fetcher.state !== "idle";
 
   return (
-    <s-page heading="Partner ads">
+    <s-page heading="Advertising app">
       <s-section heading={shop.name}>
         <s-paragraph>Balance: {shop.account?.balance ?? 0} credits</s-paragraph>
         {shop.blocked && (
@@ -132,7 +132,7 @@ export default function Index() {
               disabled={shop.blocked || busy}
             />
             <s-paragraph>
-              The roles are independent. You do not need to include a Partner ads
+              The roles are independent. You do not need to include a Advertising app
               block to advertise your own products.
             </s-paragraph>
             <s-button
@@ -172,8 +172,8 @@ export default function Index() {
       </s-section>
       <s-section heading="Legal">
         <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
-          <s-link href="/privacy-policy" target="_blank">Privacy Policy</s-link>
-          <s-link href="/terms-of-service" target="_blank">Terms of Service</s-link>
+          <s-link href="https://ads.apps.crocodelab.com/privacy-policy" target="_blank">Privacy Policy</s-link>
+          <s-link href="https://ads.apps.crocodelab.com/terms-of-service" target="_blank">Terms of Service</s-link>
         </div>
       </s-section>
     </s-page>

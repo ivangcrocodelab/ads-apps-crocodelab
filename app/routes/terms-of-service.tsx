@@ -1,10 +1,10 @@
 import type { MetaFunction } from "react-router";
 
 export const meta: MetaFunction = () => [
-  { title: "Terms of Service | Partner ads" },
+  { title: "Terms of Service | Advertising app" },
   {
     name: "description",
-    content: "Terms for using Partner ads and exchanging advertising clicks.",
+    content: "Terms for using Advertising app and exchanging advertising clicks.",
   },
 ];
 
@@ -19,18 +19,18 @@ export default function TermsOfService() {
         fontFamily: "system-ui, sans-serif",
       }}
     >
-      <a href="/">Partner ads</a>
+      <a href="/">Advertising app</a>
       <h1>Terms of Service</h1>
       <p>Last updated: December 14, 2026</p>
       <p>
-        These terms govern your use of Partner ads, provided by KROKOD Sp. z o.o.
+        These terms govern your use of Advertising app, provided by KROKOD Sp. z o.o.
         (Crocode). By installing or using the app, you agree to these terms on
         behalf of your business and confirm that you are authorized to do so.
       </p>
 
       <h2>The service</h2>
       <p>
-        Partner ads lets Shopify merchants display approved partner products on
+        Advertising app lets Shopify merchants display approved partner products on
         their storefronts and exchange advertising clicks. Merchants choose
         products, manage partnerships and configure placements. Availability of
         advertisements depends on eligible products, partner permissions, credit
@@ -80,7 +80,7 @@ export default function TermsOfService() {
 
       <h2>Privacy and partner stores</h2>
       <p>
-        Our <a href="/privacy-policy">Privacy Policy</a> explains how we process
+        Our <a href="https://ads.apps.crocodelab.com/privacy-policy">Privacy Policy</a> explains how we process
         information. You are responsible for your store&apos;s privacy notices
         and consent controls. Partner stores are operated independently; their
         products, transactions and policies are their responsibility. A partnership
@@ -117,7 +117,7 @@ export default function TermsOfService() {
         <a href="mailto:welcome@crocodelab.com">welcome@crocodelab.com</a>.
       </p>
       <footer>
-        <a href="/privacy-policy">Privacy Policy</a>
+        <a href="https://ads.apps.crocodelab.com/privacy-policy">Privacy Policy</a>
       </footer>
     </main>
   );
