@@ -105,7 +105,7 @@ when the public host changes.
 | `BONUS_RETENTION_SECRET` | Secret used to recognize previous welcome-credit grants across reinstalls; at least 32 characters. Keep it stable. |
 | `OPERATOR_USER` | HTTP Basic username for `/operator`. |
 | `OPERATOR_PASSWORD` | Operator password; at least 32 characters. |
-| `SHOPIFY_APP_STORE_URL` | Optional HTTPS listing URL on `apps.shopify.com`, used for installation from invitation pages. |
+| `SHOPIFY_APP_STORE_URL` | Optional HTTPS listing URL on `apps.shopify.com` (including the app's listing path), used for installation from invitation pages. Set it in the server environment after publication and restart the app. Until then, invitations show that installation is not available yet. |
 | `SHOPIFY_APP_PRICING_ENABLED` | Set to `true` to require an active Shopify App Pricing subscription. |
 | `SHOPIFY_APP_HANDLE` | App handle used to build the Shopify App Pricing plan selection URL. |
 | `SHOPIFY_APP_GID` | App GID (`gid://shopify/App/{app_id}`) used by the Partner API. |
@@ -115,6 +115,16 @@ when the public host changes.
 | `TEST_DATABASE_URL` | Dedicated, migrated PostgreSQL database for integration tests. |
 
 ## Merchant workflow
+
+Partner invitation links always use `https://ads.apps.crocodelab.com`, independently
+of the development tunnel in `SHOPIFY_APP_URL`. That host must serve this app and
+use the database containing the invitation. Invitations expire after seven days;
+changing the hostname does not transfer invitations between databases or renew them.
+The invitation page displays the inviting store's current name and the invitation
+code. Once `SHOPIFY_APP_STORE_URL` is configured, it also links to the published
+listing in a new tab; after installation, the merchant returns to copy the code
+into **Partners → Invitation code**. It does not automatically connect stores or
+grant advertising permissions.
 
 1. In **Home**, choose a primary niche and enable the advertiser role, publisher role, or both.
 2. In **My products**, select and verify the products you want to advertise.

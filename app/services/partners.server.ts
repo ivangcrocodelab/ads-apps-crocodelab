@@ -96,8 +96,47 @@ export async function partnersPage(
   role: "advertiser" | "publisher",
   invitation = "",
 ) {
+  invitation = invitation.trim();
   const shop = await getInstalledShop(domain);
   const invited = await invitationShop(invitation);
+  let invitationNotice: {
+    tone: "success" | "info" | "critical";
+    message: string;
+  } | null = null;
+  if (invitation) {
+    if (!invited) {
+      invitationNotice = {
+        tone: "critical",
+        message:
+          "This invitation code is invalid, expired, or the store is unavailable. Invitations last seven days. Ask your partner for a new code.",
+      };
+    } else if (invited.id === shop.id) {
+      invitationNotice = {
+        tone: "info",
+        message:
+          "This is your own store's invitation. Open it in another store, or enter a code from your partner.",
+      };
+    } else {
+      const existing = await db.partnership.findFirst({
+        where: {
+          OR: [
+            { advertiserId: shop.id, publisherId: invited.id },
+            { advertiserId: invited.id, publisherId: shop.id },
+          ],
+        },
+        select: { id: true },
+      });
+      invitationNotice = existing
+        ? {
+            tone: "info",
+            message: `Invitation recognized: ${invited.name}. A partnership already exists with this store. Your permissions have not changed. Review them in Publishers for my products or Placement on my store.`,
+          }
+        : {
+            tone: "success",
+            message: `Invitation recognized: ${invited.name}. Find this store in Store catalogue below and choose an advertising action. Entering the code does not grant permissions; both stores must agree.`,
+          };
+    }
+  }
   const pairs = await db.partnership.findMany({
     where:
       role === "advertiser"
@@ -150,6 +189,7 @@ export async function partnersPage(
     })),
     niches: NICHES,
     invitation,
+    invitationNotice,
   };
 }
 export async function changePartners(
@@ -169,7 +209,11 @@ export async function changePartners(
         expiresAt: new Date(Date.now() + 7 * 86400000),
       },
     });
-    return { invitationUrl: `${process.env.SHOPIFY_APP_URL}/invite/${token}` };
+    // Shopify CLI replaces SHOPIFY_APP_URL with an ephemeral development tunnel.
+    // Shared invitations must always use the permanent public application host.
+    return {
+      invitationUrl: `https://ads.apps.crocodelab.com/invite/${token}`,
+    };
   }
   if (intent === "categories" || intent === "catalogue") {
     const niches = [...new Set(form.getAll("niches").map(String))];

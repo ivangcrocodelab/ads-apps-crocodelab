@@ -22,7 +22,8 @@
     "maintenance": "node build/maintenance/index.mjs",
     "test:storefront": "node --test tests/storefront.test.mjs tests/click-route.test.mjs tests/fast-click.test.mjs tests/diagnostics.test.mjs",
     "test:products-refresh": "node --test tests/products-refresh.test.mjs tests/products-action.test.mjs",
-    "test:release": "node --test tests/release.test.mjs"
+    "test:release": "node --test tests/release.test.mjs",
+    "test:invitations": "node --test tests/invitations.test.mjs"
   },
   "type": "module",
   "engines": {

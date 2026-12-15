@@ -34,6 +34,11 @@ export function Partners({ data }: Props) {
 
   return (
     <s-page heading="Partners">
+      {data.invitationNotice && (
+        <s-banner tone={data.invitationNotice.tone}>
+          {data.invitationNotice.message}
+        </s-banner>
+      )}
       <s-section heading="Find stores to work with">
         <s-paragraph>
           Choose where your products may be advertised, manage publisher
@@ -237,6 +242,7 @@ export function Partners({ data }: Props) {
                 name="invite"
                 label="Invitation code"
                 value={data.invitation}
+                required
               />
               <s-button type="submit">Open invitation</s-button>
             </s-stack>
