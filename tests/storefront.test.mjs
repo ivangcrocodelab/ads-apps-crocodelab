@@ -146,7 +146,7 @@ const offer = {
 };
   test("all native navigation paths use accounting before the product redirect", async () => {
     const state = await run({ cards: [offer] });
-    const link = state.root.children[0].children[1];
+    const link = state.root.children[0].children[0];
     for (const event of [
       { type: "click", button: 0 },
       { type: "click", button: 0, ctrlKey: true },
@@ -167,7 +167,7 @@ const offer = {
 
 test("context menu, cancelled and synthetic clicks never send accounting requests", async () => {
   const state = await run({ cards: [offer] });
-  const link = state.root.children[0].children[1];
+  const link = state.root.children[0].children[0];
   for (const event of [
     { type: "contextmenu", button: 2 },
     { type: "auxclick", button: 2 },
@@ -181,7 +181,7 @@ test("context menu, cancelled and synthetic clicks never send accounting request
 
 test("a detached link cannot track or navigate after consent is revoked", async () => {
   const state = await run({ cards: [offer] });
-  const link = state.root.children[0].children[1];
+  const link = state.root.children[0].children[0];
   state.revoke();
   let prevented = false;
   link.events.click({
@@ -250,7 +250,7 @@ test("expiry replaces cards and consent revocation cancels further refresh", asy
 test("expired clicks are blocked even when background timers are suspended", async () => {
   for (const kind of ["click", "auxclick", "contextmenu"]) {
     const state = await run({ cards: [offer] });
-    const link = state.root.children[0].children[1];
+    const link = state.root.children[0].children[0];
     state.advance(300001, false);
     let prevented = false;
     link.events[kind]({
@@ -306,10 +306,10 @@ test("card labels are safe text and revoked consent removes cards", async () => 
   });
   assert.equal(state.root.hidden, false);
   const article = state.root.children[0];
-  assert.equal(article.children[0].textContent, "Partner ad");
-  assert.equal(article.children[1].children[1].textContent, title);
+  assert.equal(article.children[0].children[0].children[1].textContent, "Partner Ad");
+  assert.equal(article.children[0].children[1].textContent, title);
   assert.equal(
-    article.children[1].href,
+    article.children[0].href,
     "/apps/partner-ads/click?token=signed&gesture=1&consent=1",
   );
   state.revoke();
@@ -329,7 +329,7 @@ test("untrusted synthetic clicks are blocked", async () => {
     ],
   });
   let prevented = false;
-  state.root.children[0].children[1].events.click({
+  state.root.children[0].children[0].events.click({
     isTrusted: false,
     preventDefault: () => {
       prevented = true;

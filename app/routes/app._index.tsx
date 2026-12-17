@@ -9,6 +9,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { merchantContext } from "../services/merchant.server";
 import { setupStatus } from "../services/setup.server";
 import { statistics } from "../services/statistics.server";
+import { ActivityCharts, CreditChart } from "../components/statistics-charts";
 import {
   getInstalledShop,
   NICHES,
@@ -159,14 +160,10 @@ export default function Index() {
       </s-section>
 
       <s-section heading="Activity summary">
-        <s-paragraph>
-          Spent: {stats.spent} credits. Earned from clicks: {stats.earned}{" "}
-          credits.
-        </s-paragraph>
-        <s-paragraph>
-          Block loads: {stats.loads}. Counted incoming clicks: {stats.incoming}.
-          Counted outgoing clicks: {stats.outgoing}.
-        </s-paragraph>
+        <s-stack direction="block" gap="base">
+          <ActivityCharts data={stats} />
+          <CreditChart data={stats} />
+        </s-stack>
         <s-paragraph>Block loads are not guaranteed views.</s-paragraph>
         <s-link href="/app/balance">Balance and statistics</s-link>
       </s-section>

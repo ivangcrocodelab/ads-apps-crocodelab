@@ -73,7 +73,7 @@
         article.className = "partner-ads__card";
         const label = document.createElement("span");
         label.className = "partner-ads__label";
-        label.textContent = "Partner ad";
+        label.textContent = "Partner Ad";
         const link = document.createElement("a");
         // Every navigation, including opening a new tab from the context menu,
         // goes through the server's atomic accounting and checked redirect.
@@ -103,10 +103,11 @@
         });
         const title = document.createElement("h3");
         title.textContent = card.title;
-        const seller = document.createElement("span");
-        seller.textContent = card.seller;
-        link.append(img, title);
-        article.append(label, link, seller);
+        const media = document.createElement("div");
+        media.className = "partner-ads__media";
+        media.append(img, label);
+        link.append(media, title);
+        article.append(link);
         fragment.append(article);
         deadline = Math.min(deadline, cardDeadline);
       }

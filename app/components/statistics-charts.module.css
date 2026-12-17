@@ -1,0 +1,172 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.chart {
+  margin: 0 0 16px;
+  padding: 20px;
+  border: 1px solid #e3e3e3;
+  border-radius: 12px;
+  background: #fff;
+  color: #303030;
+  min-width: 0;
+}
+.grid > .chart {
+  margin-bottom: 0;
+}
+.caption,
+.label,
+.axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.caption {
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.caption span,
+.axis,
+.note {
+  color: #616161;
+  font-size: 12px;
+}
+.bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 20px;
+}
+.label {
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.label strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.track {
+  height: 24px;
+  position: relative;
+  background: #f3f3f3;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.bar {
+  position: absolute;
+  height: 100%;
+  border-radius: 4px;
+}
+.zero {
+  position: absolute;
+  left: 50%;
+  height: 100%;
+  border-left: 1px solid #888;
+  z-index: 1;
+}
+.axis {
+  margin-top: 12px;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+.note {
+  line-height: 1.5;
+  margin: 16px 0 0;
+}
+.history {
+  display: flex;
+  position: relative;
+  height: 240px;
+  padding: 0 16px;
+  margin-top: 16px;
+  gap: 3px;
+}
+.baseline {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  border-top: 1px solid #aaa;
+  color: #616161;
+  font-size: 11px;
+}
+.operation {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  max-width: 48px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+.operationBar {
+  position: absolute;
+  width: 100%;
+  left: 0;
+  border-radius: 3px;
+}
+.operation:hover,
+.operation:focus {
+  background: #f0f0f080;
+}
+.operation:focus-visible {
+  outline: 2px solid #4563d6;
+  outline-offset: 2px;
+}
+.tooltip {
+  display: none;
+  pointer-events: none;
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  width: 190px;
+  max-width: 60vw;
+  padding: 10px;
+  border-radius: 6px;
+  background: #303030;
+  color: #fff;
+  font-size: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.operation:nth-child(n + 3) .tooltip {
+  right: 0;
+}
+.operation:hover .tooltip,
+.operation:focus .tooltip {
+  display: block;
+}
+.details {
+  margin-top: 24px;
+  font-size: 13px;
+}
+.details summary {
+  cursor: pointer;
+}
+.tableScroll {
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.table th,
+.table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e3e3e3;
+}
+@media (max-width: 480px) {
+  .chart {
+    padding: 14px;
+  }
+  .history {
+    gap: 2px;
+  }
+}
