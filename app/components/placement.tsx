@@ -1,4 +1,5 @@
 import { useFetcher } from "react-router";
+import { CLICK_REWARD } from "../credit-policy";
 import type { partnersPage } from "../services/partners.server";
 
 type Props = {
@@ -69,7 +70,7 @@ export function Placement({ data }: Props) {
         <s-stack direction="block" gap="base">
           <s-paragraph>
             Choose which advertisers may appear in your Advertising app block. You
-            earn one credit for each counted click from your store.
+            earn {CLICK_REWARD} credits for each counted click from your store.
           </s-paragraph>
           <s-paragraph>
             Publisher role:{" "}

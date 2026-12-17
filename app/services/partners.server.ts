@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import db from "../db.server";
+import { CLICK_COST } from "../credit-policy";
 import { getInstalledShop, NICHES } from "./shops.server";
 import { lockShops } from "./locks.server";
 
@@ -75,7 +76,8 @@ export function pairReason(pair: Pair): string | null {
     !b.categories.some((c) => c.role === "publisher" && c.niche === a.niche)
   )
     return "Categories do not match";
-  if (!a.account || a.account.balance <= 0) return "Advertiser has no credits";
+  if (!a.account || a.account.balance < CLICK_COST)
+    return `Advertiser needs at least ${CLICK_COST} credits`;
   return null;
 }
 export async function invitationShop(token: string) {

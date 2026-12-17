@@ -423,8 +423,8 @@ test("MVP A/B/C acceptance and security", async (t) => {
         Array.from({ length: 8 }, () => countClick(b.domain, token, verified)),
       );
       assert.equal(results.filter((r) => r?.counted).length, 1);
-      assert.equal((await statistics(a.id)).balance, 19);
-      assert.equal((await statistics(b.id)).balance, 21);
+      assert.equal((await statistics(a.id)).balance, 190);
+      assert.equal((await statistics(b.id)).balance, 208);
       assert.equal((await statistics(a.id)).incoming, 1);
       assert.equal((await statistics(b.id)).outgoing, 1);
       const operation = await db.creditOperation.findUniqueOrThrow({
@@ -433,7 +433,7 @@ test("MVP A/B/C acceptance and security", async (t) => {
       });
       assert.equal(
         operation.entries.reduce((sum, entry) => sum + entry.amount, 0),
-        0,
+        -2,
       );
     },
   );
@@ -473,11 +473,11 @@ test("MVP A/B/C acceptance and security", async (t) => {
     await addProducts(a.domain, admin, [productId], true);
   });
   await t.test(
-    "last credit cannot be spent twice and expired tokens are rejected",
+    "last 10 credits cannot be spent twice and expired tokens are rejected",
     async () => {
       await db.creditAccount.update({
         where: { shopId: a.id },
-        data: { balance: 1 },
+        data: { balance: 10 },
       });
       const cards = [
         ...(await issueAds(b.domain, verified)),
@@ -535,7 +535,7 @@ test("MVP A/B/C acceptance and security", async (t) => {
         (await countClick(c.domain, token, verified))?.counted,
         true,
       );
-      assert.equal((await statistics(b.id)).balance, before - 1);
+      assert.equal((await statistics(b.id)).balance, before - 10);
     },
   );
   await t.test(

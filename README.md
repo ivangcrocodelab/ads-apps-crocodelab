@@ -11,11 +11,13 @@ The project uses React Router 7, React 19, TypeScript, Shopify App Bridge and Po
 - Directional partner permissions: both stores must approve each advertising direction. Approving one direction does not enable the reverse direction.
 - Selection of up to 10 products for advertising, with product availability checks.
 - A **Advertising app** theme app block that displays up to three eligible partner products, with rotating partners and products and automatic offer renewal.
-- Click-based credits: an accepted click transfers one credit from the advertiser to the publisher. Stores receive 20 one-time welcome credits; advertising pauses at zero balance.
+- Click-based credits: an accepted click costs the advertiser 10 credits, rewards the publisher 8 credits and removes 2 credits from circulation. Stores receive 200 one-time welcome credits (20 incoming clicks); advertising pauses below 10 credits. Publishing can continue at any balance.
 - Balance history (the latest 50 operations), earned/spent credits, block loads, incoming/outgoing clicks and setup diagnostics.
 - Optional subscription access through Shopify App Pricing, with a plan-management link on Home.
 - An operator console for blocking stores, hiding ads and granting promotional credits with a required reason.
 - Product update/delete, uninstall, scope-update and privacy compliance webhook handlers.
+
+The 202612170001_credit_ratio migration converts existing balances and historical ledger amounts to the new denomination by multiplying them by 10. Historical click counts stay unchanged; the 10:8 ratio applies only to new clicks. Stop app and maintenance processes before applying the migration, then start the updated app so old accounting cannot write during the conversion.
 
 Advertising credits are internal units; the app does not sell credits or implement order tracking, customer profiles or tracking pixels. Subscription billing, when enabled, is handled through Shopify App Pricing.
 

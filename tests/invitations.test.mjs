@@ -28,6 +28,7 @@ function partners(db, env = {}) {
   return load("app/services/partners.server.ts", {
     "node:crypto": { createHash, randomBytes },
     "@prisma/client": {},
+    "../credit-policy": { CLICK_COST: 10 },
     "../db.server": { default: db },
     "./shops.server": { getInstalledShop: async () => ({ id: "owner" }), NICHES: [] },
     "./locks.server": {},
@@ -178,3 +179,24 @@ for (const listing of [
     await assert.rejects(inviteRoute(listing).render());
   });
 }
+
+
+test("ad eligibility requires a full click budget, not publisher credits", () => {
+  const service = partners({});
+  const pair = {
+    selected: true, approved: true,
+    advertiser: {
+      id: "a", advertiserEnabled: true, niche: "Home",
+      categories: [{ role: "advertiser", niche: "Home" }],
+      account: { balance: 9 },
+    },
+    publisher: {
+      id: "b", publisherEnabled: true, niche: "Home",
+      categories: [{ role: "publisher", niche: "Home" }],
+      account: { balance: 0 },
+    },
+  };
+  assert.equal(service.pairReason(pair), "Advertiser needs at least 10 credits");
+  pair.advertiser.account.balance = 10;
+  assert.equal(service.pairReason(pair), null);
+});

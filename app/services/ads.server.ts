@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { isbot } from "isbot";
 import db from "../db.server";
+import { CLICK_COST, CLICK_REWARD } from "../credit-policy";
 import { lockShops } from "./locks.server";
 import { getAdPairs, pairReason } from "./partners.server";
 import { ensureProductsFresh, PRODUCT_VERIFIED_TTL } from "./products.server";
@@ -215,13 +216,13 @@ export async function countClick(
       return { url: product.productUrl, counted: false };
     }
     const debit = await tx.creditAccount.updateMany({
-      where: { shopId: current.advertiserId, balance: { gte: 1 } },
-      data: { balance: { decrement: 1 } },
+      where: { shopId: current.advertiserId, balance: { gte: CLICK_COST } },
+      data: { balance: { decrement: CLICK_COST } },
     });
     if (debit.count !== 1) return rejectClick("NO_CREDITS");
     await tx.creditAccount.update({
       where: { shopId: current.publisherId },
-      data: { balance: { increment: 1 } },
+      data: { balance: { increment: CLICK_REWARD } },
     });
     const operation = await tx.creditOperation.create({
       data: {
@@ -232,8 +233,16 @@ export async function countClick(
     });
     await tx.creditEntry.createMany({
       data: [
-        { operationId: operation.id, shopId: current.advertiserId, amount: -1 },
-        { operationId: operation.id, shopId: current.publisherId, amount: 1 },
+        {
+          operationId: operation.id,
+          shopId: current.advertiserId,
+          amount: -CLICK_COST,
+        },
+        {
+          operationId: operation.id,
+          shopId: current.publisherId,
+          amount: CLICK_REWARD,
+        },
       ],
     });
     await tx.clickToken.update({

@@ -64,10 +64,10 @@ export default function TermsOfService() {
 
       <h2>Credits and subscriptions</h2>
       <p>
-        An accepted click transfers one credit from the advertiser to the
-        publisher. Credits are internal service units, have no cash value and
+        An accepted click costs the advertiser 10 credits and earns the
+        publisher 8 credits. The remaining 2 credits are removed from circulation. Credits are internal service units, have no cash value and
         cannot be redeemed for money. Starter and promotional credits are not
-        click earnings. Advertising pauses when the available balance is zero.
+        click earnings. Advertising pauses when the available balance is below 10 credits.
         Only clicks accepted by the service count toward balances; invalid or
         duplicate activity may be rejected.
       </p>

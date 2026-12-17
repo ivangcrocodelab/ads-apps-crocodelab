@@ -64,7 +64,7 @@ test("installation lifecycle and credit invariants", async (t) => {
         Array.from({ length: 8 }, () => registerInstallation(profile)),
       );
       const shop = await getInstalledShop(profile.domain);
-      assert.equal(shop.account?.balance, 20);
+      assert.equal(shop.account?.balance, 200);
       assert.equal(shop.advertiserEnabled, false);
       assert.equal(shop.publisherEnabled, false);
       assert.equal(shop.blocked, false);
@@ -118,7 +118,7 @@ test("installation lifecycle and credit invariants", async (t) => {
       );
       const shop = await getInstalledShop(profile.domain);
       assert.equal(shop.name, profile.name);
-      assert.equal(shop.account?.balance, 20);
+      assert.equal(shop.account?.balance, 200);
     },
   );
   await t.test(
@@ -171,7 +171,7 @@ test("installation lifecycle and credit invariants", async (t) => {
       const shop = await getInstalledShop(profile.domain);
       assert.equal(shop.niche, "Pets");
       assert.equal(shop.advertiserEnabled, false);
-      assert.equal(shop.account?.balance, 20);
+      assert.equal(shop.account?.balance, 200);
     },
   );
   await t.test(
@@ -223,7 +223,7 @@ test("installation lifecycle and credit invariants", async (t) => {
         0,
       );
       const shop = await registerInstallation(profile);
-      assert.equal(shop.account?.balance, 20);
+      assert.equal(shop.account?.balance, 200);
       assert.equal(shop.advertiserEnabled, false);
       assert.equal(shop.publisherEnabled, false);
       assert.equal(

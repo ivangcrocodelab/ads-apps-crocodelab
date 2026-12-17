@@ -1,4 +1,5 @@
-﻿import type { LoaderFunctionArgs } from "react-router";
+﻿import { CLICK_COST, CLICK_REWARD, CLICK_BURN } from "../credit-policy";
+import type { LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 import { merchantContext } from "../services/merchant.server";
 import { getInstalledShop } from "../services/shops.server";
@@ -21,8 +22,10 @@ export default function Balance() {
       <s-section heading="Credits">
         <CreditChart data={data} />
         <s-paragraph>
-          1 counted click = 1 credit. Starter and promotional credits are not
-          click earnings.
+          Each counted incoming click costs {CLICK_COST} credits. Each counted
+          outgoing click earns {CLICK_REWARD} credits; {CLICK_BURN} credits are
+          removed from circulation. Advertising pauses below {CLICK_COST} credits.
+          Starter and promotional credits are not click earnings.
         </s-paragraph>
       </s-section>
       <s-section heading="Activity">

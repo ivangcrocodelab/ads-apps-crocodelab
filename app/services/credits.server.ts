@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { WELCOME_CREDITS } from "../credit-policy";
 import { bonusHash } from "./identity.server";
 
 // Caller holds the Shop row lock; the unique key protects transaction retries.
@@ -28,11 +29,11 @@ export async function grantWelcomeCredits(
       idempotencyKey,
       kind: "WELCOME",
       reason: "One-time startup credits",
-      entries: { create: { shopId, amount: 20 } },
+      entries: { create: { shopId, amount: WELCOME_CREDITS } },
     },
   });
   await tx.creditAccount.update({
     where: { shopId },
-    data: { balance: { increment: 20 } },
+    data: { balance: { increment: WELCOME_CREDITS } },
   });
 }
