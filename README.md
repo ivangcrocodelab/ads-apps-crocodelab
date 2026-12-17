@@ -70,10 +70,10 @@ The checked-in application and callback URLs use `https://ads.apps.crocodelab.co
 
 Keep two `shopify app dev` processes running, one per development store. Development URL updates are isolated to the selected store; an expired tunnel for the other store can cause HTTP 500 responses at `/apps/partner-ads/ads`. See Shopify's [local testing documentation](https://shopify.dev/docs/apps/build/cli-for-apps/test-apps-locally).
 
-Start the first process normally. In a second PowerShell terminal, use a different store and a free theme extension port:
+Start the first process normally. In a second PowerShell terminal, use a different store and separate free ports for GraphiQL and the theme extension:
 
 ```powershell
-npm.cmd run dev -- --store second-store.myshopify.com --theme-app-extension-port 9495
+npm.cmd run dev -- --store second-store.myshopify.com --theme-app-extension-port 9495 --graphiql-port 3459
 ```
 
 Enter the storefront password when prompted by the CLI. Startup automatically reuses Prisma Client when its generated schema and version match, without overwriting the DLL used by the first server. Schema comparison ignores CRLF/LF differences. The optional `SHOPIFY_REUSE_PRISMA_CLIENT=1` flag enforces reuse and fails if the client is missing or outdated. On Windows, avoid regenerating Prisma Client while a server is using it. After changing the schema or Prisma version, stop both processes, run `npm.cmd run setup`, and restart them.

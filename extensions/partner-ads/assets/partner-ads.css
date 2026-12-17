@@ -8,7 +8,7 @@
   display: grid;
   grid-template-columns: 1fr;
   gap: 1.25rem;
-  padding: 1rem 0;
+  padding: 1rem 16px;
   color: inherit;
 }
 .partner-ads__card {
