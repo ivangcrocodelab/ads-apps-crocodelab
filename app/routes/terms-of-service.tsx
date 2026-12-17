@@ -62,7 +62,7 @@ export default function TermsOfService() {
         by removing products, disabling partnerships or uninstalling the app.
       </p>
 
-      <h2>Credits and subscriptions</h2>
+      <h2>Credits and purchases</h2>
       <p>
         An accepted click costs the advertiser 10 credits and earns the
         publisher 8 credits. The remaining 2 credits are removed from circulation. Credits are internal service units, have no cash value and
@@ -72,10 +72,12 @@ export default function TermsOfService() {
         duplicate activity may be rejected.
       </p>
       <p>
-        If a paid subscription is offered, the price and billing terms are shown
-        through Shopify before you approve it. Subscription management and billing
-        are handled through Shopify. Advertising credits are separate from
-        subscription charges.
+        Free includes 200 welcome credits granted once per store. Based adds
+        1,000 credits for a one-time US$9.99 payment; Advanced adds 3,000 credits
+        for a one-time US$24.99 payment. Paid packages can be purchased again.
+        Shopify shows the charge for your approval and handles billing. Credits
+        are added to your existing balance after Shopify confirms the purchase.
+        Purchases do not renew automatically or provide recurring credits.
       </p>
 
       <h2>Privacy and partner stores</h2>

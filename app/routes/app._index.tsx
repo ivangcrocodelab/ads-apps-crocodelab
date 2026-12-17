@@ -15,10 +15,6 @@ import {
   NICHES,
   saveSettings,
 } from "../services/shops.server";
-import {
-  appPricingEnabled,
-  planSelectionUrl,
-} from "../services/partner-api.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await merchantContext(request);
@@ -28,7 +24,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     niches: NICHES,
     status: await setupStatus(shop.id),
     stats: await statistics(shop.id),
-    planUrl: appPricingEnabled() ? planSelectionUrl(session.shop) : null,
   };
 };
 
@@ -39,7 +34,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 };
 
 export default function Index() {
-  const { shop, niches, status, stats, planUrl } =
+  const { shop, niches, status, stats } =
     useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
   const form = useRef<HTMLFormElement>(null);
@@ -82,11 +77,7 @@ export default function Index() {
           <s-link href="/app/balance">
             Balance and statistics: review credits and clicks
           </s-link>
-          {planUrl && (
-            <s-link href={planUrl} target="_blank">
-              Change pricing plan
-            </s-link>
-          )}
+          <s-link href="/app/credits">Buy credits</s-link>
         </s-stack>
       </s-section>
 

@@ -54,6 +54,7 @@ model Shop {
   invitations       PartnerInvitation[]
   products          ProductAd[]
   loads             BlockLoad[]
+  purchases         CreditPurchase[]
 }
 
 model ShopCategoryPreference {
@@ -175,6 +176,24 @@ model CreditAccount {
   balance Int           @default(0)
   shop    Shop          @relation(fields: [shopId], references: [id], onDelete: Restrict)
   entries CreditEntry[]
+}
+
+model CreditPurchase {
+  id              String   @id @default(uuid())
+  shopId          String
+  handle          String
+  name            String   @unique
+  credits         Int
+  price           String
+  test            Boolean
+  chargeId        String?  @unique
+  confirmationUrl String?
+  status          String   @default("PENDING")
+  creditedAt      DateTime?
+  createdAt       DateTime @default(now())
+  shop            Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, createdAt])
 }
 
 model CreditOperation {

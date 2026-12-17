@@ -51,9 +51,9 @@ export default function Privacy() {
         <li>
           Service activity: block-load timestamps, short-lived click tokens,
           counted clicks between stores, credit balances and transactions,
-          rate-limit records, webhook receipts and operator actions. When app
-          pricing is enabled, we check the store&apos;s subscription status with
-          Shopify.
+          rate-limit records, webhook receipts and operator actions. For credit
+          purchases, we store package details and Shopify purchase identifiers
+          and check payment status with Shopify.
         </li>
         <li>
           Technical request information: the service checks browser user-agent
@@ -75,7 +75,7 @@ export default function Privacy() {
       <p>
         We use this information to authenticate merchants, display approved
         products on partner stores, manage partnerships, count eligible clicks,
-        maintain credits, check subscriptions, prevent abuse, provide support
+        maintain credits, verify purchases, prevent abuse, provide support
         and respond to privacy requests. Where applicable, we rely on
         performance of our agreement with merchants, legitimate interests in
         securing and operating the service, legal obligations, and consent for

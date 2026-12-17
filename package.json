@@ -19,6 +19,8 @@
     "vite": "vite",
     "typecheck": "react-router typegen && tsc --noEmit",
     "test:db": "node scripts/test-database.mjs",
+    "test:purchases": "node --test tests/purchases.test.mjs",
+    "test:purchases:db": "node scripts/test-database.mjs --purchases-only",
     "maintenance": "node build/maintenance/index.mjs",
     "test:storefront": "node --test tests/storefront.test.mjs tests/click-route.test.mjs tests/fast-click.test.mjs tests/diagnostics.test.mjs",
     "test:products-refresh": "node --test tests/products-refresh.test.mjs tests/products-action.test.mjs",

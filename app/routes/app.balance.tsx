@@ -25,8 +25,9 @@ export default function Balance() {
           Each counted incoming click costs {CLICK_COST} credits. Each counted
           outgoing click earns {CLICK_REWARD} credits; {CLICK_BURN} credits are
           removed from circulation. Advertising pauses below {CLICK_COST} credits.
-          Starter and promotional credits are not click earnings.
+          Starter, purchased and promotional credits are not click earnings.
         </s-paragraph>
+        <s-link href="/app/credits">Buy credits</s-link>
       </s-section>
       <s-section heading="Activity">
         <ActivityCharts data={data} />

@@ -10,7 +10,9 @@ if (!process.env.TEST_DATABASE_URL) {
 await build({
   configFile: false,
   build: {
-    ssr: "tests/all.ts",
+    ssr: process.argv.includes("--purchases-only")
+      ? "tests/purchases.database.test.ts"
+      : "tests/all.ts",
     outDir: ".cache/database-tests",
     emptyOutDir: true,
     rollupOptions: { output: { entryFileNames: "database.test.mjs" } },

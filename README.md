@@ -13,13 +13,13 @@ The project uses React Router 7, React 19, TypeScript, Shopify App Bridge and Po
 - A **Advertising app** theme app block that displays up to three eligible partner products, with rotating partners and products and automatic offer renewal.
 - Click-based credits: an accepted click costs the advertiser 10 credits, rewards the publisher 8 credits and removes 2 credits from circulation. Stores receive 200 one-time welcome credits (20 incoming clicks); advertising pauses below 10 credits. Publishing can continue at any balance.
 - Balance history (the latest 50 operations), earned/spent credits, block loads, incoming/outgoing clicks and setup diagnostics.
-- Optional subscription access through Shopify App Pricing, with a plan-management link on Home.
+- One-time credit purchases through Shopify Billing API, with a **Buy credits** page.
 - An operator console for blocking stores, hiding ads and granting promotional credits with a required reason.
 - Product update/delete, uninstall, scope-update and privacy compliance webhook handlers.
 
 The 202612170001_credit_ratio migration converts existing balances and historical ledger amounts to the new denomination by multiplying them by 10. Historical click counts stay unchanged; the 10:8 ratio applies only to new clicks. Stop app and maintenance processes before applying the migration, then start the updated app so old accounting cannot write during the conversion.
 
-Advertising credits are internal units; the app does not sell credits or implement order tracking, customer profiles or tracking pixels. Subscription billing, when enabled, is handled through Shopify App Pricing.
+Advertising credits are internal units sold as one-time packages through Shopify Billing API. The app does not implement order tracking, customer profiles or tracking pixels.
 
 ## Project status
 
@@ -108,11 +108,7 @@ when the public host changes.
 | `OPERATOR_USER` | HTTP Basic username for `/operator`. |
 | `OPERATOR_PASSWORD` | Operator password; at least 32 characters. |
 | `SHOPIFY_APP_STORE_URL` | Optional HTTPS listing URL on `apps.shopify.com` (including the app's listing path), used for installation from invitation pages. Set it in the server environment after publication and restart the app. Until then, invitations show that installation is not available yet. |
-| `SHOPIFY_APP_PRICING_ENABLED` | Set to `true` to require an active Shopify App Pricing subscription. |
-| `SHOPIFY_APP_HANDLE` | App handle used to build the Shopify App Pricing plan selection URL. |
-| `SHOPIFY_APP_GID` | App GID (`gid://shopify/App/{app_id}`) used by the Partner API. |
-| `SHOPIFY_PARTNER_ORG_ID` | Partner organization ID used by the Partner API. |
-| `SHOPIFY_PARTNER_API_ACCESS_TOKEN` | Partner API access token with the Manage apps permission. |
+| `SHOPIFY_BILLING_TEST` | Set to `true` only in development/staging for simulated purchases. Default: `false`. |
 | `SHOPIFY_REUSE_PRISMA_CLIENT` | Set to `1` to reuse a compatible generated Prisma Client for a second development process. |
 | `TEST_DATABASE_URL` | Dedicated, migrated PostgreSQL database for integration tests. |
 
@@ -133,7 +129,7 @@ grant advertising permissions.
 3. In **Partners**, choose publisher categories and approve stores that may display your products. Use the directory or invitations to connect with partners.
 4. In **Placement on my store**, choose advertiser categories and approve stores whose products may appear on your storefront.
 5. As a publisher, open **Placement on my store** and use **Add Advertising app block** to preview the block on the live theme's home page. Move the section and save the theme. Use **Open Theme Editor** to edit an existing block or install it on other templates that support app blocks. The page includes installation and troubleshooting instructions.
-6. Use **Balance and statistics** to review credits and activity. When subscription access is enabled, use **Change pricing plan** on Home to open plan management.
+6. Use **Balance and statistics** to review credits and activity, and **Buy credits** to purchase a credit package.
 
 The theme block's **App proxy path** defaults to `/apps/partner-ads`. Change it
 only if the app proxy URL has been changed in Shopify.
@@ -161,15 +157,22 @@ Invitation pages use `SHOPIFY_APP_STORE_URL` for new installations. Without that
 
 ## App pricing
 
-The app uses Shopify App Pricing. Plans, prices and trials are configured in the Partner Dashboard; the codebase does not define charges or plan prices.
+The exact package handles are `free`, `based` and `advanced` (defined in `app/credit-policy.ts`). Free grants 200 welcome credits once per store, including across reinstalls. Based adds 1,000 credits for US$9.99 and Advanced adds 3,000 credits for US$24.99. Each paid package is a repeatable, one-time purchase that adds to the current balance, with no recurring charge or credit refill.
 
-To activate the subscription gate:
+Shopify App Pricing does not support one-time purchases. Use **Manual Pricing / Billing API** for this app in the Partner Dashboard; the dashboard's managed plan handles do not create or fulfill these purchases. The code preserves the same handles as local package identifiers. The old subscription gate and Partner API configuration are no longer used. Existing subscriptions, if any, are not cancelled by this code change and must be addressed before switching live billing.
 
-1. Configure at least one plan, set its welcome link to `https://ads.apps.crocodelab.com/app`, and enable Shopify App Pricing in the Partner Dashboard.
-2. Set `SHOPIFY_APP_PRICING_ENABLED=true` and provide the app handle, app GID, Partner organization ID and Partner API access token.
-3. Deploy and test plan approval, decline, upgrade and downgrade on a development store.
+Before enabling purchases in production:
 
-When enabled, the `/app` loader checks the Partner API `activeSubscription` query, redirects merchants without a subscription to the Shopify-hosted plan selection page, and caches subscription status for five minutes. The gate stays disabled unless `SHOPIFY_APP_PRICING_ENABLED=true` and all Partner API values are set.
+1. Apply `prisma migrate deploy` (includes `202612170002_credit_purchases`) and generate the Prisma client as part of the build.
+2. Deploy the app and Shopify configuration so `app_purchases_one_time/update` reaches `/webhooks/app/purchases`.
+3. Configure the app's `SHOPIFY_API_KEY` and canonical `SHOPIFY_APP_URL`. Approval returns to the embedded **Buy credits** page in Shopify Admin using the API key. Use `SHOPIFY_BILLING_TEST=true` in a separate development/staging environment; keep it `false` in production.
+4. On a development store, test approval, decline, repeat purchases, refresh after approval and duplicate webhook delivery. Confirm +1,000/+3,000 exactly once per approved purchase. No live charge is created by deployment.
+
+Purchases are created server-side with fixed USD prices. Credits are granted only after an authenticated Shopify API read reports `ACTIVE` and matches the stored purchase's shop, name, charge ID, price, currency and test flag. Both return-page reconciliation and authenticated webhooks use the same transaction, store lock and unique ledger key. The **Refresh payment status** button retries pending purchases if the merchant closed the approval page. Store redaction deletes purchase records along with the store; old webhooks cannot recreate them or award credits after redaction.
+
+References: [one-time purchases](https://shopify.dev/docs/apps/launch/billing/manual-pricing/support-one-time-purchases), [Shopify App Pricing limitations](https://shopify.dev/docs/apps/launch/billing/shopify-app-pricing).
+
+Run `npm run test:purchases` for package, verification and replay tests. Set `TEST_DATABASE_URL` to a dedicated migrated test database and run `npm run test:purchases:db` for actual PostgreSQL concurrency and rollback tests.
 
 ## Project structure
 

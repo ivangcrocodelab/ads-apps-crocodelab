@@ -18,6 +18,7 @@ export default [
   route("proxy/click", "routes/proxy.click.tsx"),
   route("webhooks/app/uninstalled", "routes/webhooks.app.uninstalled.tsx"),
   route("webhooks/app/scopes_update", "routes/webhooks.app.scopes_update.tsx"),
+  route("webhooks/app/purchases", "routes/webhooks.app.purchases.tsx"),
   route("webhooks/products/:event", "routes/webhooks.products.$event.tsx"),
   route("webhooks/compliance", "routes/webhooks.compliance.tsx"),
   route("app", "routes/app.tsx", [
@@ -26,5 +27,6 @@ export default [
     route("partners", "routes/app.partners.tsx"),
     route("placement", "routes/app.placement.tsx"),
     route("balance", "routes/app.balance.tsx"),
+    route("credits", "routes/app.credits.tsx"),
   ]),
 ] satisfies RouteConfig;

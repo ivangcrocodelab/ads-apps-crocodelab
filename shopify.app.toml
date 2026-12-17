@@ -34,6 +34,10 @@ prefix = "apps"
 subpath = "partner-ads"
 
 [[webhooks.subscriptions]]
+uri = "/webhooks/app/purchases"
+topics = ["app_purchases_one_time/update"]
+
+[[webhooks.subscriptions]]
 uri = "/webhooks/products/update"
 topics = ["products/update"]
 

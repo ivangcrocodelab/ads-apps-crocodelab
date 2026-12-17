@@ -5,24 +5,9 @@ import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { NavMenu } from "@shopify/app-bridge-react";
 
 import { merchantContext } from "../services/merchant.server";
-import { getInstalledShop } from "../services/shops.server";
-import {
-  appPricingEnabled,
-  fetchActiveSubscription,
-  planSelectionUrl,
-} from "../services/partner-api.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const context = await merchantContext(request);
-
-  if (appPricingEnabled()) {
-    const shop = await getInstalledShop(context.session.shop);
-    if (!(await fetchActiveSubscription(shop.id))) {
-      return context.redirect(planSelectionUrl(context.session.shop), {
-        target: "_top",
-      });
-    }
-  }
+  await merchantContext(request);
 
   // eslint-disable-next-line no-undef
   return { apiKey: process.env.SHOPIFY_API_KEY || "" };
@@ -41,6 +26,7 @@ export default function App() {
         <a href="/app/partners">Partners</a>
         <a href="/app/placement">Placement on my store</a>
         <a href="/app/balance">Balance and statistics</a>
+        <a href="/app/credits">Buy credits</a>
       </NavMenu>
       <Outlet />
     </AppProvider>
