@@ -31,7 +31,7 @@ export function authenticateOperator(request: Request) {
       status: 401,
       headers: {
         "WWW-Authenticate":
-          'Basic realm="Advertising app operator", charset="UTF-8"',
+          'Basic realm="CRO Add customers operator", charset="UTF-8"',
         "Cache-Control": "no-store",
       },
     });

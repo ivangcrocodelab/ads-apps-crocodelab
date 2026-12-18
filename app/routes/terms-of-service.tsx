@@ -1,10 +1,10 @@
 import type { MetaFunction } from "react-router";
 
 export const meta: MetaFunction = () => [
-  { title: "Terms of Service | Advertising app" },
+  { title: "Terms of Service | CRO Add customers" },
   {
     name: "description",
-    content: "Terms for using Advertising app and exchanging advertising clicks.",
+    content: "Terms for using CRO Add customers and exchanging advertising clicks.",
   },
 ];
 
@@ -19,18 +19,18 @@ export default function TermsOfService() {
         fontFamily: "system-ui, sans-serif",
       }}
     >
-      <a href="/">Advertising app</a>
+      <a href="/">CRO Add customers</a>
       <h1>Terms of Service</h1>
       <p>Last updated: December 14, 2026</p>
       <p>
-        These terms govern your use of Advertising app, provided by KROKOD Sp. z o.o.
+        These terms govern your use of CRO Add customers, provided by KROKOD Sp. z o.o.
         (Crocode). By installing or using the app, you agree to these terms on
         behalf of your business and confirm that you are authorized to do so.
       </p>
 
       <h2>The service</h2>
       <p>
-        Advertising app lets Shopify merchants display approved partner products on
+        CRO Add customers lets Shopify merchants display approved partner products on
         their storefronts and exchange advertising clicks. Merchants choose
         products, manage partnerships and configure placements. Availability of
         advertisements depends on eligible products, partner permissions, credit

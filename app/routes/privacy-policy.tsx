@@ -1,10 +1,10 @@
 import type { MetaFunction } from "react-router";
 
 export const meta: MetaFunction = () => [
-  { title: "Privacy Policy | Advertising app" },
+  { title: "Privacy Policy | CRO Add customers" },
   {
     name: "description",
-    content: "How Advertising app processes merchant and storefront data.",
+    content: "How CRO Add customers processes merchant and storefront data.",
   },
 ];
 
@@ -19,11 +19,11 @@ export default function Privacy() {
         fontFamily: "system-ui, sans-serif",
       }}
     >
-      <a href="/">Advertising app</a>
+      <a href="/">CRO Add customers</a>
       <h1>Privacy Policy</h1>
       <p>Last updated: December 11, 2026</p>
       <p>
-        Advertising app is provided by KROKOD Sp. z o.o. (Crocode). This policy
+        CRO Add customers is provided by KROKOD Sp. z o.o. (Crocode). This policy
         explains how we process information when merchants install and use the
         app and visitors interact with its storefront advertising block. For
         privacy questions or requests, contact{" "}

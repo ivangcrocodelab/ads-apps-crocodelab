@@ -52,7 +52,7 @@ export default function Index() {
   const busy = fetcher.state !== "idle";
 
   return (
-    <s-page heading="Advertising app">
+    <s-page heading="CRO Add customers">
       <s-section heading={shop.name}>
         <s-paragraph>Balance: {shop.account?.balance ?? 0} credits</s-paragraph>
         {shop.blocked && (
@@ -124,7 +124,7 @@ export default function Index() {
               disabled={shop.blocked || busy}
             />
             <s-paragraph>
-              The roles are independent. You do not need to include a Advertising app
+              The roles are independent. You do not need to include a CRO Add customers
               block to advertise your own products.
             </s-paragraph>
             <s-button

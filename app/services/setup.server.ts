@@ -64,7 +64,7 @@ export async function setupStatus(shopId: string) {
       );
     if (!(await db.blockLoad.findFirst({ where: { publisherId: shopId } })))
       messages.push(
-        "No block loads recorded yet. Add Advertising app through Theme Editor and save. Privacy permission is required before offers load.",
+        "No block loads recorded yet. Add CRO Add customers through Theme Editor and save. Privacy permission is required before offers load.",
       );
     messages.push(
       "The block stays hidden when there are no eligible offers or privacy permission is unavailable.",

@@ -1,4 +1,4 @@
-# Advertising app
+# CRO Add customers
 
 An embedded Shopify app for exchanging product advertising between stores. Merchants can promote their own products, display approved partners' products on their storefront, or enable both roles independently.
 
@@ -10,7 +10,7 @@ The project uses React Router 7, React 19, TypeScript, Shopify App Bridge and Po
 - Partner discovery, invitation links and connection codes.
 - Directional partner permissions: both stores must approve each advertising direction. Approving one direction does not enable the reverse direction.
 - Selection of up to 10 products for advertising, with product availability checks.
-- A **Advertising app** theme app block that displays up to three eligible partner products, with rotating partners and products and automatic offer renewal.
+- A **CRO Add customers** theme app block that displays up to three eligible partner products, with rotating partners and products and automatic offer renewal.
 - Click-based credits: an accepted click costs the advertiser 10 credits, rewards the publisher 8 credits and removes 2 credits from circulation. Stores receive 200 one-time welcome credits (20 incoming clicks); advertising pauses below 10 credits. Publishing can continue at any balance.
 - Balance history (the latest 50 operations), earned/spent credits, block loads, incoming/outgoing clicks and setup diagnostics.
 - One-time credit purchases through Shopify Billing API, with a **Buy credits** page.
@@ -128,7 +128,7 @@ grant advertising permissions.
 2. In **My products**, select and verify the products you want to advertise.
 3. In **Partners**, choose publisher categories and approve stores that may display your products. Use the directory or invitations to connect with partners.
 4. In **Placement on my store**, choose advertiser categories and approve stores whose products may appear on your storefront.
-5. As a publisher, open **Placement on my store** and use **Add Advertising app block** to preview the block on the live theme's home page. Move the section and save the theme. Use **Open Theme Editor** to edit an existing block or install it on other templates that support app blocks. The page includes installation and troubleshooting instructions.
+5. As a publisher, open **Placement on my store** and use **Add CRO Add customers block** to preview the block on the live theme's home page. Move the section and save the theme. Use **Open Theme Editor** to edit an existing block or install it on other templates that support app blocks. The page includes installation and troubleshooting instructions.
 6. Use **Balance and statistics** to review credits and activity, and **Buy credits** to purchase a credit package.
 
 The theme block's **App proxy path** defaults to `/apps/partner-ads`. Change it
