@@ -7,7 +7,11 @@ embedded = true
 
 [build]
 automatically_update_urls_on_dev = true
-include_config_on_deploy = true
+
+[network_access]
+# Storefront requests use the same-origin app proxy; assets and product images
+# are served by Shopify. No external resource origins are contacted directly.
+allowed_sources = []
 
 [access_scopes]
 scopes = "read_products,write_app_proxy"
