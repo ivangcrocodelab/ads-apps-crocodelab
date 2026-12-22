@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { useFetcher, useLoaderData, useRevalidator } from "react-router";
 import db from "../db.server";
@@ -90,24 +91,32 @@ async function loadCredits(
 }
 
 export async function action({ request }: ActionFunctionArgs) {
-  const { admin, session, redirect } = await merchantContext(request);
+  const { admin, session } = await merchantContext(request);
   if (request.method !== "POST") throw new Response(null, { status: 405 });
   const handle = (await request.formData()).get("handle");
   if (!paidCreditPlan(handle))
     return { error: "Choose a paid credit package." };
-  let confirmationUrl: string;
   try {
-    confirmationUrl = await createCreditPurchase(admin, session.shop, handle);
+    const confirmationUrl = await createCreditPurchase(admin, session.shop, handle);
+    return { confirmationUrl };
   } catch {
     return { error: "Could not start the purchase. Please try again." };
   }
-  return redirect(confirmationUrl, { target: "_top" });
 }
 
 export default function Credits() {
   const data = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
   const revalidator = useRevalidator();
+  // The server-side _top redirect uses a 401 for authenticated fetches.
+  // Navigate once per Shopify confirmation, even when the loader revalidates.
+  const confirmationUrl = fetcher.data?.confirmationUrl;
+  const opened = useRef<string | null>(null);
+  useEffect(() => {
+    if (!confirmationUrl || opened.current === confirmationUrl) return;
+    opened.current = confirmationUrl;
+    window.open(confirmationUrl, "_top");
+  }, [confirmationUrl]);
   if (!data) {
     return (
       <s-page heading="Buy credits">

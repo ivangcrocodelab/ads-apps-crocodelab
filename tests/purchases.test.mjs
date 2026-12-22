@@ -25,12 +25,61 @@ function moduleAt(path, dependencies, globals = {}) {
 }
 const policy = moduleAt("app/credit-policy.ts", {});
 
+test("Buy credits opens the Shopify approval once without a fetcher 401", async () => {
+  const confirmationUrl = "https://admin.shopify.com/store/example/charges/123";
+  const opened = [];
+  const ref = { current: null };
+  const fetcher = {};
+  const route = moduleAt(
+    "app/routes/app.credits.tsx",
+    {
+      react: { useRef: () => ref, useEffect: (run) => run() },
+      "react-router": {
+        useLoaderData: () => null,
+        useFetcher: () => fetcher,
+        useRevalidator: () => ({ state: "idle" }),
+      },
+      "../db.server": {},
+      "../credit-policy": policy,
+      "../services/merchant.server": {
+        merchantContext: async () => ({
+          session: { shop: "example.myshopify.com" },
+          redirect: () => { throw new Response(null, { status: 401 }); },
+        }),
+      },
+      "../services/purchases.server": {
+        createCreditPurchase: async () => confirmationUrl,
+      },
+    },
+    {
+      Response,
+      React: { createElement: () => null },
+      window: { open: (...args) => opened.push(args) },
+    },
+  );
+  const submit = (handle) => route.action({
+    request: new Request("https://example.com/app/credits", {
+      method: "POST",
+      body: new URLSearchParams({ handle }),
+    }),
+  });
+  fetcher.data = await submit("free");
+  route.default();
+  assert.equal(opened.length, 0);
+  fetcher.data = await submit("based");
+  assert.equal(fetcher.data.confirmationUrl, confirmationUrl);
+  route.default();
+  route.default();
+  assert.deepEqual(opened, [[confirmationUrl, "_top"]]);
+});
+
 test("Buy credits handles missing Prisma model and table without exposing payment data", async () => {
   const logs = [];
   const db = { creditAccount: { findUnique: async () => ({ balance: 200 }) } };
   const route = moduleAt(
     "app/routes/app.credits.tsx",
     {
+      react: {},
       "react-router": {},
       "../db.server": { default: db },
       "../credit-policy": policy,
