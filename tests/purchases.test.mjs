@@ -9,7 +9,8 @@ function moduleAt(path, dependencies, globals = {}) {
   const exports = {};
   vm.runInNewContext(
     ts.transpileModule(readFileSync(path, "utf8"), {
-      compilerOptions: { module: ts.ModuleKind.CommonJS },
+      fileName: path,
+      compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React },
     }).outputText,
     {
       exports,
@@ -23,6 +24,38 @@ function moduleAt(path, dependencies, globals = {}) {
   return exports;
 }
 const policy = moduleAt("app/credit-policy.ts", {});
+
+test("Buy credits handles missing Prisma model and table without exposing payment data", async () => {
+  const logs = [];
+  const db = { creditAccount: { findUnique: async () => ({ balance: 200 }) } };
+  const route = moduleAt(
+    "app/routes/app.credits.tsx",
+    {
+      "react-router": {},
+      "../db.server": { default: db },
+      "../credit-policy": policy,
+      "../services/merchant.server": {
+        merchantContext: async () => ({ shop: { id: "shop-1", blocked: false } }),
+      },
+      "../services/purchases.server": {},
+    },
+    { URL, Response, process: { env: {} }, console: { error: (...args) => logs.push(args) } },
+  );
+  const load = () => route.loader({ request: new Request("https://example.com/app/credits") });
+  assert.equal(await load(), null);
+  db.creditPurchase = {
+    findMany: async () => {
+      throw Object.assign(new Error("private details"), { code: "P2021" });
+    },
+  };
+  assert.equal(await load(), null);
+  assert.deepEqual(logs, [
+    ["Buy credits load failed", "Prisma Client missing CreditPurchase"],
+    ["Buy credits load failed", "P2021"],
+  ]);
+  db.creditPurchase.findMany = async () => [];
+  assert.equal((await load()).balance, 200);
+});
 
 function fixture() {
   const shop = { id: "shop-1", blocked: false, uninstalledAt: null };

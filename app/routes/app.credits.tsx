@@ -3,16 +3,38 @@ import { useFetcher, useLoaderData, useRevalidator } from "react-router";
 import db from "../db.server";
 import { CREDIT_PLANS, paidCreditPlan } from "../credit-policy";
 import { merchantContext } from "../services/merchant.server";
-import { getInstalledShop } from "../services/shops.server";
 import {
   createCreditPurchase,
   syncCreditPurchase,
 } from "../services/purchases.server";
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const { admin, session } = await merchantContext(request);
-  const shop = await getInstalledShop(session.shop);
+  const { admin, shop } = await merchantContext(request);
   const purchaseId = new URL(request.url).searchParams.get("purchase");
+  try {
+    return await loadCredits(admin, shop, purchaseId);
+  } catch (error) {
+    if (error instanceof Response) throw error;
+    const code = (error as { code?: unknown } | null)?.code;
+    console.error(
+      "Buy credits load failed",
+      !db.creditPurchase
+        ? "Prisma Client missing CreditPurchase"
+        : typeof code === "string" && /^P\d{4}$/.test(code)
+          ? code
+          : "Unexpected error",
+    );
+    return null;
+  }
+}
+
+type Merchant = Awaited<ReturnType<typeof merchantContext>>;
+
+async function loadCredits(
+  admin: Merchant["admin"],
+  shop: Merchant["shop"],
+  purchaseId: string | null,
+) {
   const pending = await db.creditPurchase.findMany({
     where: {
       shopId: shop.id,
@@ -86,6 +108,25 @@ export default function Credits() {
   const data = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
   const revalidator = useRevalidator();
+  if (!data) {
+    return (
+      <s-page heading="Buy credits">
+        <s-banner tone="critical">
+          We couldn’t load your purchase history. If you just paid, check your
+          balance before trying another purchase.
+        </s-banner>
+        <s-section>
+          <s-button
+            onClick={() => revalidator.revalidate()}
+            disabled={revalidator.state !== "idle"}
+          >
+            Try again
+          </s-button>
+          <s-link href="/app/balance">Balance and statistics</s-link>
+        </s-section>
+      </s-page>
+    );
+  }
   return (
     <s-page heading="Buy credits">
       <s-section heading="Your balance">
