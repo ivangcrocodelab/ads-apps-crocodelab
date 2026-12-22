@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { reactRouter } from "@react-router/dev/vite";
 import { defineConfig, type UserConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
@@ -35,7 +36,22 @@ if (host === "localhost") {
   };
 }
 
+function buildRevision() {
+  try {
+    return execFileSync("git", ["rev-parse", "--short=12", "HEAD"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    // Docker build contexts may not include Git metadata.
+    return new Date().toISOString();
+  }
+}
+
 export default defineConfig({
+  define: {
+    "import.meta.env.APP_BUILD": JSON.stringify(buildRevision()),
+  },
   server: {
     allowedHosts: [host],
     cors: {

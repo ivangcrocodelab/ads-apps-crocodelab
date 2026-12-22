@@ -1,12 +1,12 @@
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
-import { getInstalledShop, registerInstallation } from "./shops.server";
+import { registerInstallation } from "./shops.server";
 
 export async function merchantContext(request: Request) {
   const context = await authenticate.admin(request);
-  const shop = await db.shop.findUnique({
+  let shop = await db.shop.findUnique({
     where: { domain: context.session.shop },
-    select: { id: true, uninstalledAt: true },
+    include: { account: true },
   });
   // A saved session can outlive an interrupted afterAuth hook. Verify live
   // Admin API access before creating or reactivating the local installation.
@@ -25,12 +25,13 @@ export async function merchantContext(request: Request) {
       throw new Response("Store verification unavailable. Please retry.", {
         status: 503,
       });
-    await registerInstallation({
+    shop = await registerInstallation({
       id: profile.id,
       domain: context.session.shop,
       name: profile.name,
     });
   }
-  await getInstalledShop(context.session.shop);
-  return context;
+  // Use the snapshot returned by the installation transaction. A second
+  // lookup can race a delayed uninstall notification during the first render.
+  return { ...context, shop };
 }

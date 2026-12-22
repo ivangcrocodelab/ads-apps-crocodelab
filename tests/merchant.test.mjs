@@ -8,6 +8,15 @@ const source = ts.transpileModule(
   readFileSync("app/services/merchant.server.ts", "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS } },
 ).outputText;
+const dashboard = ts.transpileModule(
+  readFileSync("app/routes/app._index.tsx", "utf8"),
+  {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      jsx: ts.JsxEmit.ReactJSX,
+    },
+  },
+).outputText;
 
 const domain = "review.myshopify.com";
 const profile = {
@@ -38,7 +47,13 @@ function fixture(initial, verified = profile) {
           { ...data },
           { id: profile.id, domain, name: profile.name },
         );
-        shop = { ...data, uninstalledAt: null };
+        shop = {
+          ...data,
+          uninstalledAt: null,
+          updatedAt: new Date(),
+          account: { balance: 42 },
+        };
+        return shop;
       },
       getInstalledShop: async () => {
         if (!shop || shop.uninstalledAt)
@@ -55,7 +70,7 @@ function fixture(initial, verified = profile) {
   });
   const open = () =>
     exports.merchantContext(new Request("https://example.test/app"));
-  return { calls, context, open };
+  return { calls, context, open, merchant: exports };
 }
 
 const removed = { id: profile.id, uninstalledAt: new Date() };
@@ -65,11 +80,37 @@ for (const [scenario, initial] of [
 ]) {
   test(`${scenario} opens on the first request and stays open on re-entry`, async () => {
     const { open, context, calls } = fixture(initial);
-    assert.equal(await open(), context);
-    assert.equal(await open(), context);
+    for (const result of [await open(), await open()]) {
+      assert.equal(result.session, context.session);
+      assert.equal(result.shop.uninstalledAt, null);
+      assert.equal(result.shop.id, profile.id);
+    }
     assert.deepEqual(calls, ["verify", "register"]);
   });
 }
+
+test("first embedded dashboard renders the verified installation without a second guard", async () => {
+  const { merchant, calls } = fixture(removed);
+  const exports = {};
+  const deps = {
+    "../services/merchant.server": merchant,
+    "../services/shops.server": {
+      NICHES: [],
+      getInstalledShop: async () => {
+        throw new Response(null, { status: 403 });
+      },
+    },
+    "../services/setup.server": { setupStatus: async () => [] },
+    "../services/statistics.server": { statistics: async (id) => ({ id }) },
+  };
+  vm.runInNewContext(dashboard, { exports, require: (id) => deps[id] ?? {} });
+  const result = await exports.loader({
+    request: new Request("https://example.test/app?embedded=1&shop=" + domain),
+  });
+  assert.equal(result.shop.account.balance, 42);
+  assert.equal(result.stats.id, profile.id);
+  assert.deepEqual(calls, ["verify", "register"]);
+});
 
 for (const verified of [
   null,

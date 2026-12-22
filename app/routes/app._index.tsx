@@ -10,15 +10,10 @@ import { merchantContext } from "../services/merchant.server";
 import { setupStatus } from "../services/setup.server";
 import { statistics } from "../services/statistics.server";
 import { ActivityCharts, CreditChart } from "../components/statistics-charts";
-import {
-  getInstalledShop,
-  NICHES,
-  saveSettings,
-} from "../services/shops.server";
+import { NICHES, saveSettings } from "../services/shops.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { session } = await merchantContext(request);
-  const shop = await getInstalledShop(session.shop);
+  const { shop } = await merchantContext(request);
   return {
     shop: { ...shop, updatedAt: shop.updatedAt.toISOString() },
     niches: NICHES,
