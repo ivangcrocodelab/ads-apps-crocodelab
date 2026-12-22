@@ -179,19 +179,19 @@ model CreditAccount {
 }
 
 model CreditPurchase {
-  id              String   @id @default(uuid())
+  id              String    @id @default(uuid())
   shopId          String
   handle          String
-  name            String   @unique
+  name            String    @unique
   credits         Int
   price           String
   test            Boolean
-  chargeId        String?  @unique
+  chargeId        String?   @unique
   confirmationUrl String?
-  status          String   @default("PENDING")
+  status          String    @default("PENDING")
   creditedAt      DateTime?
-  createdAt       DateTime @default(now())
-  shop            Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  createdAt       DateTime  @default(now())
+  shop            Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
 
   @@index([shopId, createdAt])
 }

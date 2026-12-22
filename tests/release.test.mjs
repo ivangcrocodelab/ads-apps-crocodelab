@@ -8,6 +8,18 @@ import ts from "typescript";
 import { loadConfigFromFile } from "@prisma/config";
 import * as routeHelpers from "@react-router/dev/routes";
 import { matchRoutes } from "react-router";
+import { PrismaClient } from "@prisma/client";
+
+test("the generated client supports the Buy credits loader", async () => {
+  const client = new PrismaClient();
+  try {
+    assert.equal(typeof client.creditPurchase?.findMany, "function");
+    assert.equal(typeof client.creditPurchase?.findFirst, "function");
+    assert.equal(typeof client.creditAccount?.findUnique, "function");
+  } finally {
+    await client.$disconnect();
+  }
+});
 
 test("explicit routes preserve public endpoints and authenticated app nesting", () => {
   const exports = {};

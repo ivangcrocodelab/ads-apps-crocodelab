@@ -240,7 +240,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/local-db.ps1 Sto
 
 ## Build and maintenance
 
-`npm run build` builds both the web application and the maintenance entry point. `npm run start` serves the built web application. `npm run docker-start` applies migrations before starting the server.
+`npm run build` checks the generated Prisma Client against the schema and regenerates it when needed before building the web application and maintenance entry point. It does not apply database migrations. Restart the running application and any maintenance workers after updating the client. `npm run start` serves the built web application. `npm run docker-start` applies migrations before starting the server.
 
 `GET /health` checks database connectivity with `SELECT 1`, returning `200 ok`
 or `503 unavailable` with caching disabled. The Dockerfile runs the app as the

@@ -2,7 +2,7 @@
   "name": "app",
   "private": true,
   "scripts": {
-    "build": "react-router build && node scripts/build-maintenance.mjs",
+    "build": "node scripts/prepare-prisma.mjs && react-router build && node scripts/build-maintenance.mjs",
     "dev": "shopify app dev",
     "config:link": "shopify app config link",
     "generate": "shopify app generate",
