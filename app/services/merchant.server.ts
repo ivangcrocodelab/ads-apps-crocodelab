@@ -4,18 +4,24 @@ import { getInstalledShop, registerInstallation } from "./shops.server";
 
 export async function merchantContext(request: Request) {
   const context = await authenticate.admin(request);
-  // Recover if OAuth saved its session but profile creation was interrupted.
-  // Never reactivate an uninstalled profile from a route request.
-  if (
-    !(await db.shop.findUnique({ where: { domain: context.session.shop } }))
-  ) {
+  const shop = await db.shop.findUnique({
+    where: { domain: context.session.shop },
+    select: { id: true, uninstalledAt: true },
+  });
+  // A saved session can outlive an interrupted afterAuth hook. Verify live
+  // Admin API access before creating or reactivating the local installation.
+  if (!shop || shop.uninstalledAt) {
     const result = await (
       await context.admin.graphql(`#graphql
       query InstallationShop { shop { id name myshopifyDomain } }
     `)
     ).json();
     const profile = result.data?.shop;
-    if (!profile || profile.myshopifyDomain !== context.session.shop)
+    if (
+      !profile?.id ||
+      profile.myshopifyDomain !== context.session.shop ||
+      (shop && profile.id !== shop.id)
+    )
       throw new Response("Store verification unavailable. Please retry.", {
         status: 503,
       });
