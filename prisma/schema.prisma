@@ -44,6 +44,7 @@ model Shop {
   blocked           Boolean                  @default(false)
   installedAt       DateTime                 @default(now())
   uninstalledAt     DateTime?
+  pendingRedaction  String?
   createdAt         DateTime                 @default(now())
   updatedAt         DateTime                 @updatedAt
   account           CreditAccount?
@@ -159,8 +160,11 @@ model WebhookReceipt {
 }
 
 model BonusReceipt {
-  shopHash String  @id
-  granted  Boolean @default(true)
+  shopHash  String    @id
+  granted   Boolean   @default(true)
+  expiresAt DateTime?
+
+  @@index([expiresAt])
 }
 
 model OperatorAudit {

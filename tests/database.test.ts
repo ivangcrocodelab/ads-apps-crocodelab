@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 import db from "../app/db.server";
+import {
+  processRedactions,
+  redactShop,
+} from "../app/services/compliance.server";
 import { bonusHash } from "../app/services/identity.server";
 import {
   getInstalledShop,
@@ -58,6 +62,65 @@ after(async () => {
 });
 
 test("installation lifecycle and credit invariants", async (t) => {
+  await t.test(
+    "redaction retries, protects a reinstall and recovers missed events",
+    async () => {
+      const shop = installationProfiles[4];
+      const receipt = randomUUID();
+      const hash = { shopHash: bonusHash(shop.id) };
+      const where = { id: shop.id };
+      await registerInstallation(shop);
+      await redactShop(shop.domain, shop.id, receipt);
+      await redactShop(shop.domain, shop.id, receipt);
+      assert.equal(
+        await processRedactions(async () => {
+          throw new Error("offline");
+        }, shop.id),
+        1,
+      );
+      assert.equal(
+        (await db.shop.findUniqueOrThrow({ where })).pendingRedaction,
+        receipt,
+      );
+      await processRedactions(async () => {
+        await registerInstallation(shop);
+        return false;
+      }, shop.id);
+      assert.equal(
+        (await db.shop.findUniqueOrThrow({ where })).pendingRedaction,
+        null,
+      );
+      await redactShop(shop.domain, shop.id, randomUUID());
+      await processRedactions(async () => true, shop.id);
+      assert.equal(
+        (await db.shop.findUniqueOrThrow({ where })).pendingRedaction,
+        null,
+      );
+      const queued = randomUUID();
+      await redactShop(shop.domain, shop.id, queued);
+      const firstRequest = await db.webhookReceipt.findUniqueOrThrow({
+        where: { id: queued },
+      });
+      await redactShop(shop.domain, shop.id, randomUUID());
+      assert.equal(await processRedactions(undefined, shop.id), 0);
+      assert.equal(await db.shop.findUnique({ where }), null);
+      assert.equal(
+        (
+          await db.bonusReceipt.findUniqueOrThrow({ where: hash })
+        ).expiresAt?.getTime(),
+        firstRequest.createdAt.getTime() + 25 * 86400000,
+      );
+      assert.equal((await registerInstallation(shop)).account?.balance, 0);
+      await uninstallShop(shop.domain);
+      await db.shop.update({
+        where,
+        data: { uninstalledAt: new Date(Date.now() - 28 * 86400000) },
+      });
+      await processRedactions(undefined, shop.id);
+      assert.equal(await db.shop.findUnique({ where }), null);
+      assert.equal(await db.bonusReceipt.findUnique({ where: hash }), null);
+    },
+  );
   await t.test("concurrent callbacks issue one bonus", async () => {
     for (const profile of installationProfiles) {
       await Promise.all(

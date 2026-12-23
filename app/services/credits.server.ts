@@ -18,11 +18,18 @@ export async function grantWelcomeCredits(
     await tx.bonusReceipt.upsert({
       where: { shopHash },
       create: { shopHash },
-      update: {},
+      update: { expiresAt: null },
     });
     return;
   }
-  if (await tx.bonusReceipt.findUnique({ where: { shopHash } })) return;
+  await tx.bonusReceipt.deleteMany({
+    where: { shopHash, expiresAt: { lte: new Date() } },
+  });
+  const existing = await tx.bonusReceipt.updateMany({
+    where: { shopHash },
+    data: { expiresAt: null },
+  });
+  if (existing.count) return;
   await tx.bonusReceipt.create({ data: { shopHash } });
   await tx.creditOperation.create({
     data: {

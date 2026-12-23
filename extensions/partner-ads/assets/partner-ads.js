@@ -23,7 +23,17 @@
   }
   async function load(element) {
     hide(element);
-    if (!element.isConnected || !allowed()) return;
+    if (!element.isConnected) return;
+    if (window.Shopify?.designMode) {
+      const notice = document.createElement("p");
+      notice.className = "partner-ads__card";
+      notice.textContent =
+        "Partner ads · Editor preview only. Save this block, then open the storefront to see ads. Ads appear when a partner has eligible products and the visitor allows marketing and analytics.";
+      element.append(notice);
+      element.hidden = false;
+      return;
+    }
+    if (!allowed()) return;
     const path = element.dataset.proxyPath;
     if (!/^\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+$/.test(path || "")) return;
     const controller = new AbortController();
@@ -143,7 +153,7 @@
     });
   });
   function initialize() {
-    if (window.Shopify?.customerPrivacy) refresh();
+    if (window.Shopify?.designMode || window.Shopify?.customerPrivacy) refresh();
     else
       window.Shopify?.loadFeatures?.(
         [{ name: "consent-tracking-api", version: "0.2" }],

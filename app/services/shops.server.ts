@@ -34,7 +34,8 @@ export async function registerInstallation(profile: {
       INSERT INTO "Shop" ("id", "domain", "name", "updatedAt")
       VALUES (${profile.id}, ${profile.domain}, ${profile.name}, CURRENT_TIMESTAMP)
       ON CONFLICT ("id") DO UPDATE SET
-        "domain" = EXCLUDED."domain", "name" = EXCLUDED."name", "updatedAt" = CURRENT_TIMESTAMP
+        "domain" = EXCLUDED."domain", "name" = EXCLUDED."name",
+        "pendingRedaction" = NULL, "updatedAt" = CURRENT_TIMESTAMP
     `;
     const shop = await tx.shop.findUniqueOrThrow({ where: { id: profile.id } });
     if (shop.uninstalledAt)

@@ -21,7 +21,7 @@ export default function Privacy() {
     >
       <a href="/">CRO Add customers</a>
       <h1>Privacy Policy</h1>
-      <p>Last updated: December 11, 2026</p>
+      <p>Last updated: December 23, 2026</p>
       <p>
         CRO Add customers is provided by KROKOD Sp. z o.o. (Crocode). This policy
         explains how we process information when merchants install and use the
@@ -120,8 +120,10 @@ export default function Privacy() {
         partnerships, block loads, click tokens, credit-account entries and
         operator records. Click records may remain for another participating
         store with the deleted store&apos;s reference removed. A keyed hash of
-        the store ID is retained to prevent repeated welcome-credit claims; it
-        is not a visitor identifier.
+        the store ID helps prevent repeated welcome-credit claims. We schedule
+        its deletion 27 days after uninstall unless the store reinstalls the app
+        before expiry. If we receive only the deletion request, we schedule
+        deletion of the hash 25 days after receiving that request.
       </p>
       <p>
         Click tokens expire after five minutes. Scheduled maintenance removes

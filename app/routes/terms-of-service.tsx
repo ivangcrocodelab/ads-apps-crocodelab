@@ -21,7 +21,7 @@ export default function TermsOfService() {
     >
       <a href="/">CRO Add customers</a>
       <h1>Terms of Service</h1>
-      <p>Last updated: December 14, 2026</p>
+      <p>Last updated: December 23, 2026</p>
       <p>
         These terms govern your use of CRO Add customers, provided by KROKOD Sp. z o.o.
         (Crocode). By installing or using the app, you agree to these terms on
@@ -72,7 +72,8 @@ export default function TermsOfService() {
         duplicate activity may be rejected.
       </p>
       <p>
-        Free includes 200 welcome credits granted once per store. Based adds
+        Free includes 200 welcome credits. Reinstalling while a welcome-credit
+        record exists does not grant another bonus. Based adds
         1,000 credits for a one-time US$9.99 payment; Advanced adds 3,000 credits
         for a one-time US$24.99 payment. Paid packages can be purchased again.
         Shopify shows the charge for your approval and handles billing. Credits

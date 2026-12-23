@@ -157,7 +157,7 @@ Invitation pages use `SHOPIFY_APP_STORE_URL` for new installations. Without that
 
 ## App pricing
 
-The exact package handles are `free`, `based` and `advanced` (defined in `app/credit-policy.ts`). Free grants 200 welcome credits once per store, including across reinstalls. Based adds 1,000 credits for US$9.99 and Advanced adds 3,000 credits for US$24.99. Each paid package is a repeatable, one-time purchase that adds to the current balance, with no recurring charge or credit refill.
+The exact package handles are `free`, `based` and `advanced` (defined in `app/credit-policy.ts`). Free grants 200 welcome credits. A reinstall after the welcome record expires can receive a new grant. Based adds 1,000 credits for US$9.99 and Advanced adds 3,000 credits for US$24.99. Each paid package is a repeatable, one-time purchase that adds to the current balance, with no recurring charge or credit refill.
 
 Shopify App Pricing does not support one-time purchases. Use **Manual Pricing / Billing API** for this app in the Partner Dashboard; the dashboard's managed plan handles do not create or fulfill these purchases. The code preserves the same handles as local package identifiers. The old subscription gate and Partner API configuration are no longer used. Existing subscriptions, if any, are not cancelled by this code change and must be addressed before switching live billing.
 
@@ -257,6 +257,15 @@ public app URL during the image build so the action-origin configuration is
 included, and supply database credentials and secrets to the running container.
 The checked-in Dockerfile has no build argument for `SHOPIFY_APP_URL`; wire that
 public value into the build stage before using it for a production image.
+
+Apply migration 202612230001_redaction before starting the updated server and worker.
+Schedule maintenance at least daily. Monitor nonzero exits and redactionFailures.
+The worker retries ambiguous shop/redact events, cleans up stores still marked
+uninstalled after 3 days, and expires welcome hashes 27 days after uninstall
+(25 days from receipt if only the redaction request arrived). Legacy hashes
+without dates expire on the first sweep. Existing WELCOME ledger entries still
+prevent repeated grants. Reconcile any previously skipped deletion requests
+against installation records before rollout.
 
 After building, run maintenance with:
 

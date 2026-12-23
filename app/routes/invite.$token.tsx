@@ -5,12 +5,13 @@ export async function loader({ params }: LoaderFunctionArgs) {
   const shop = await invitationShop(params.token ?? "");
   if (!shop)
     throw new Response("Invitation expired or unavailable", { status: 404 });
-  const installUrl = process.env.SHOPIFY_APP_STORE_URL;
+  const installUrl = process.env.SHOPIFY_APP_STORE_URL?.trim();
   if (installUrl) {
     const url = new URL(installUrl);
     if (
       url.protocol !== "https:" ||
-      url.hostname !== "apps.shopify.com" ||
+      url.host !== "apps.shopify.com" ||
+      !/^\/[a-z0-9][a-z0-9-]*\/?$/i.test(url.pathname) ||
       url.username ||
       url.password
     )

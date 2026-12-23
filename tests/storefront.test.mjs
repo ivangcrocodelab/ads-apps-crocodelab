@@ -39,7 +39,18 @@ class Element {
     );
   }
 }
+test("theme editor explains placement without impressions or click links", async () => {
+  for (const consent of [true, false]) {
+    const { root, calls } = await run({ designMode: true, consent });
+    assert.equal(calls, 0);
+    assert.equal(root.hidden, false);
+    assert.equal(root.children.length, 1);
+    assert.match(root.children[0].textContent, /Editor preview only/);
+  }
+});
+
 async function run({
+  designMode = false,
   consent = true,
   cards = [],
   fail = false,
@@ -61,7 +72,7 @@ async function run({
     analyticsProcessingAllowed: () => consent,
   };
   vm.runInNewContext(source, {
-    window: { Shopify: { customerPrivacy: privacy } },
+    window: { Shopify: { customerPrivacy: privacy, designMode } },
     navigator: { webdriver: automated },
     document: {
       readyState: "complete",

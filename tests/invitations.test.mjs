@@ -174,6 +174,7 @@ for (const listing of [
   "not a URL", "http://apps.shopify.com/example", "https://example.com/app",
   "https://apps.shopify.com.evil.example/app", "https://user@apps.shopify.com/app",
   "https://apps.shopify.com:444/app", "https://apps.shopify.com/",
+  "https://apps.shopify.com/app/extra", "https://apps.shopify.com/?locale=en",
 ]) {
   test(`rejects invalid listing: ${listing}`, async () => {
     await assert.rejects(inviteRoute(listing).render());

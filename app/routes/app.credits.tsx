@@ -200,8 +200,8 @@ export default function Credits() {
           </s-paragraph>
           {plan.handle === "free" ? (
             <s-paragraph>
-              200 welcome credits are granted automatically once per store,
-              including across reinstalls.
+              New stores receive 200 welcome credits. Reinstalling while the
+              welcome-credit record exists does not grant another bonus.
             </s-paragraph>
           ) : (
             <fetcher.Form method="post">
