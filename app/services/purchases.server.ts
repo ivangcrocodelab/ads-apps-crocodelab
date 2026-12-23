@@ -10,7 +10,7 @@ type Admin = Awaited<ReturnType<typeof unauthenticated.admin>>["admin"];
 export const CREATE_PURCHASE = `#graphql
   mutation CreditPurchase($name: String!, $price: MoneyInput!, $returnUrl: URL!, $test: Boolean!) {
     appPurchaseOneTimeCreate(name: $name, price: $price, returnUrl: $returnUrl, test: $test) {
-      appPurchaseOneTime { id }
+      appPurchaseOneTime { id test }
       confirmationUrl
       userErrors { message }
     }
@@ -75,6 +75,8 @@ export async function createCreditPurchase(
     ("errors" in body && body.errors) ||
     result?.userErrors?.length ||
     !result?.appPurchaseOneTime?.id ||
+    typeof result.appPurchaseOneTime.test !== "boolean" ||
+    (purchase.test && !result.appPurchaseOneTime.test) ||
     !result.confirmationUrl
   ) {
     throw new Error("Unable to create Shopify purchase");
@@ -83,6 +85,8 @@ export async function createCreditPurchase(
     where: { id },
     data: {
       chargeId: result.appPurchaseOneTime.id,
+      // Shopify can mark a development store charge as test even if we requested live billing.
+      test: result.appPurchaseOneTime.test,
       confirmationUrl: result.confirmationUrl,
     },
   });
@@ -105,14 +109,18 @@ export async function applyVerifiedPurchase(
       if (!purchase || purchase.shopId !== shopId) return null;
       if (
         (purchase.chargeId && purchase.chargeId !== verified.id) ||
-        verified.test !== purchase.test ||
+        typeof verified.test !== "boolean" ||
+        (purchase.test && !verified.test) ||
+        // Legacy rows stored the requested mode. Only repair a test charge
+        // after matching its previously bound Shopify ID.
+        (!purchase.test && verified.test && !purchase.chargeId) ||
         verified.price.currencyCode !== "USD" ||
         Number(verified.price.amount) !== Number(purchase.price)
       ) {
         throw new Error("Purchase verification mismatch");
       }
       // Both the return page and webhooks can arrive more than once or concurrently.
-      if (purchase.creditedAt) return purchase;
+      if (purchase.creditedAt || purchase.status !== "PENDING") return purchase;
       if (
         !["PENDING", "ACTIVE", "DECLINED", "EXPIRED"].includes(verified.status)
       ) {
@@ -138,6 +146,7 @@ export async function applyVerifiedPurchase(
         where: { id: purchase.id },
         data: {
           chargeId: verified.id,
+          test: verified.test,
           status: verified.status,
           creditedAt: verified.status === "ACTIVE" ? new Date() : null,
         },
@@ -162,7 +171,7 @@ export async function syncCreditPurchase(
   if (
     !response.ok ||
     ("errors" in body && body.errors) ||
-    !body.data?.node?.id
+    body.data?.node?.id !== chargeId
   ) {
     throw new Error("Unable to verify Shopify purchase");
   }

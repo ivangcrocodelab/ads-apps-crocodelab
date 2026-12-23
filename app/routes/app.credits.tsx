@@ -58,14 +58,34 @@ async function loadCredits(
     });
     if (returned) pending.push(returned);
   }
+  const confirmedPending = new Set<string>();
+  let retryId: string | null = null;
   let verificationError = false;
   for (const purchase of pending) {
     try {
-      await syncCreditPurchase(admin, shop.id, purchase.chargeId!);
+      const current = await syncCreditPurchase(admin, shop.id, purchase.chargeId!);
+      if (!current || current.id !== purchase.id) throw new Error("Unmatched purchase");
+      if (current.status === "PENDING") confirmedPending.add(current.id);
+      if (current.status === "PENDING" && current.id === purchaseId) retryId = current.id;
     } catch {
+      if (purchase.id === purchaseId) retryId = purchase.id;
       verificationError = true;
     }
   }
+  const purchases = await db.creditPurchase.findMany({
+    where: { shopId: shop.id, chargeId: { not: null } },
+    orderBy: { createdAt: "desc" },
+    take: 20,
+    select: {
+      id: true,
+      handle: true,
+      credits: true,
+      status: true,
+      creditedAt: true,
+      confirmationUrl: true,
+      test: true,
+    },
+  });
   return {
     balance:
       (await db.creditAccount.findUnique({ where: { shopId: shop.id } }))
@@ -73,20 +93,14 @@ async function loadCredits(
     blocked: shop.blocked,
     verificationError,
     test: process.env.SHOPIFY_BILLING_TEST === "true",
-    purchases: await db.creditPurchase.findMany({
-      where: { shopId: shop.id },
-      orderBy: { createdAt: "desc" },
-      take: 20,
-      select: {
-        id: true,
-        handle: true,
-        credits: true,
-        status: true,
-        creditedAt: true,
-        confirmationUrl: true,
-        createdAt: true,
-      },
-    }),
+    retryId,
+    purchases: purchases.map((p) => ({
+      ...p,
+      confirmationUrl:
+        p.id !== purchaseId && p.status === "PENDING" && confirmedPending.has(p.id)
+          ? p.confirmationUrl
+          : null,
+    })),
   };
 }
 
@@ -117,6 +131,18 @@ export default function Credits() {
     opened.current = confirmationUrl;
     window.open(confirmationUrl, "_top");
   }, [confirmationUrl]);
+  const retries = useRef({ id: "", count: 0 });
+  const retryId = data?.retryId;
+  useEffect(() => {
+    if (!retryId || revalidator.state !== "idle" || fetcher.state !== "idle") return;
+    if (retries.current.id !== retryId) retries.current = { id: retryId, count: 0 };
+    if (retries.current.count >= 3) return;
+    const timer = window.setTimeout(() => {
+      retries.current.count++;
+      void revalidator.revalidate();
+    }, 1500 * 2 ** retries.current.count);
+    return () => window.clearTimeout(timer);
+  }, [retryId, revalidator, fetcher.state]);
   if (!data) {
     return (
       <s-page heading="Buy credits">
@@ -204,7 +230,7 @@ export default function Credits() {
         {data.purchases.map((purchase) => (
           <s-box key={purchase.id} padding="base">
             <s-paragraph>
-              {purchase.handle}: {purchase.credits.toLocaleString("en-US")}{" "}
+              {purchase.handle}{purchase.test ? " (test)" : ""}: {purchase.credits.toLocaleString("en-US")}{" "}
               credits —{" "}
               {purchase.creditedAt
                 ? "Added to balance"

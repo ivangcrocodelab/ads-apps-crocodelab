@@ -106,7 +106,7 @@ test("Buy credits handles missing Prisma model and table without exposing paymen
   assert.equal((await load()).balance, 200);
 });
 
-function fixture() {
+function fixture(shopifyTest) {
   const shop = { id: "shop-1", blocked: false, uninstalledAt: null };
   const records = [];
   const operations = [];
@@ -173,6 +173,7 @@ function fixture() {
           data: {
             appPurchaseOneTimeCreate: {
               appPurchaseOneTime: {
+                test: shopifyTest ?? variables.test,
                 id: `gid://shopify/AppPurchaseOneTime/${calls.length}`,
               },
               confirmationUrl: "https://admin.shopify.com/confirm",
@@ -193,6 +194,7 @@ function fixture() {
     ...changes,
   });
   return {
+    db,
     service,
     shop,
     records,
@@ -209,6 +211,43 @@ function fixture() {
     },
   };
 }
+
+test("one-time webhook reconciles the Shopify ID even when the merchant closes the approval page", async () => {
+  const f = fixture(true);
+  await f.service.createCreditPurchase(f.admin, "shop", "based");
+  const row = f.records[0];
+  const event = {
+    topic: "APP_PURCHASES_ONE_TIME_UPDATE",
+    shop: "example.myshopify.com",
+    admin: f.admin,
+    payload: {
+      app_purchase_one_time: {
+        admin_graphql_api_id: row.chargeId,
+        admin_graphql_api_shop_id: f.shop.id,
+        name: row.name,
+        status: "ACTIVE",
+      },
+    },
+  };
+  const webhook = moduleAt("app/routes/webhooks.app.purchases.tsx", {
+    "../shopify.server": { authenticate: { webhook: async () => event } },
+    "../db.server": { default: f.db },
+    "../services/purchases.server": f.service,
+  }, { Response });
+  const deliver = () => webhook.action({
+    request: new Request("https://example.com/webhooks/app/purchases", { method: "POST" }),
+  });
+  // The event alone cannot award credits. Shopify's authenticated read wins.
+  f.verified = f.approve(row, { status: "PENDING" });
+  assert.equal((await deliver()).status, 200);
+  assert.equal(f.calls.at(-1).variables.id, row.chargeId);
+  assert.equal(f.balance, 200);
+  f.verified = f.approve(row);
+  assert.equal((await deliver()).status, 200);
+  assert.equal((await deliver()).status, 200);
+  assert.equal(f.balance, 1200);
+  assert.equal(f.operations.length, 1);
+});
 
 test("exact handles and fixed one-time prices", () => {
   assert.equal(policy.CREDIT_PLANS.free.credits, 200);
@@ -261,14 +300,35 @@ for (const status of ["PENDING", "DECLINED", "EXPIRED"]) {
   });
 }
 
-test("mismatched price, currency, charge and test mode fail closed", async () => {
+test("decline survives stale events and reinstall requires fresh approval", async () => {
+  const f = fixture(true);
+  await f.service.createCreditPurchase(f.admin, "shop", "based");
+  const first = f.records[0];
+  await f.service.applyVerifiedPurchase(f.shop.id, f.approve(first, { status: "DECLINED" }));
+  await f.service.applyVerifiedPurchase(f.shop.id, f.approve(first, { status: "PENDING" }));
+  assert.equal(first.status, "DECLINED");
+  f.shop.uninstalledAt = new Date();
+  assert.equal(await f.service.applyVerifiedPurchase(f.shop.id, f.approve(first)), null);
+  f.shop.uninstalledAt = null;
+  await f.service.createCreditPurchase(f.admin, "shop", "based");
+  const next = f.records[1];
+  assert.notEqual(first.chargeId, next.chargeId);
+  assert.equal(f.balance, 200);
+  f.verified = f.approve(next);
+  await assert.rejects(f.service.syncCreditPurchase(f.admin, f.shop.id, first.chargeId));
+  assert.equal(f.balance, 200);
+  await f.service.syncCreditPurchase(f.admin, f.shop.id, next.chargeId);
+  assert.equal(f.balance, 1200);
+});
+
+test("mismatched price, currency, charge and missing test flag fail closed", async () => {
   const f = fixture();
   await f.service.createCreditPurchase(f.admin, "shop", "based");
   for (const changes of [
     { price: { amount: "0.01", currencyCode: "USD" } },
     { price: { amount: "9.99", currencyCode: "EUR" } },
     { id: "gid://shopify/AppPurchaseOneTime/999" },
-    { test: true },
+    { test: undefined },
     { status: "ACCEPTED" },
   ])
     await assert.rejects(
@@ -278,6 +338,54 @@ test("mismatched price, currency, charge and test mode fail closed", async () =>
       ),
     );
   assert.equal(f.balance, 200);
+});
+
+test("Shopify test charge on a development store settles once after returning", async () => {
+  const f = fixture(true);
+  await f.service.createCreditPurchase(f.admin, "shop", "based");
+  assert.equal(f.calls[0].variables.test, false);
+  assert.match(f.calls[0].query, /appPurchaseOneTime\s*\{\s*id\s+test/);
+  const row = f.records[0];
+  assert.equal(row.test, true);
+  f.db.creditPurchase.findMany = async ({ where }) =>
+    f.records.filter((r) => !where.status || r.status === where.status);
+  f.db.creditAccount.findUnique = async () => ({ balance: f.balance });
+  const route = moduleAt("app/routes/app.credits.tsx", {
+    react: {}, "react-router": {},
+    "../db.server": { default: f.db },
+    "../credit-policy": policy,
+    "../services/merchant.server": { merchantContext: async () => f },
+    "../services/purchases.server": f.service,
+  }, { URL, Response, process: { env: f.env } });
+  const load = () => route.loader({ request: new Request(f.calls[0].variables.returnUrl) });
+  const failed = await load();
+  assert.equal(failed.verificationError, true);
+  assert.equal(failed.purchases[0].confirmationUrl, null);
+  f.verified = f.approve(row, { status: "PENDING" });
+  assert.equal((await load()).retryId, row.id);
+  f.verified = f.approve(row);
+  const settled = await load();
+  assert.equal(settled.balance, 1200);
+  assert.equal(settled.retryId, null);
+  assert.equal(settled.verificationError, false);
+  await f.service.syncCreditPurchase(f.admin, f.shop.id, row.chargeId);
+  assert.equal(f.balance, 1200);
+});
+
+test("legacy test flag repair requires bound ID and never converts test to live", async () => {
+  const f = fixture();
+  await f.service.createCreditPurchase(f.admin, "shop", "based");
+  const row = f.records[0];
+  const verified = f.approve(row, { test: true });
+  row.chargeId = null;
+  await assert.rejects(f.service.applyVerifiedPurchase(f.shop.id, verified));
+  row.chargeId = verified.id;
+  await f.service.applyVerifiedPurchase(f.shop.id, verified);
+  assert.equal(row.test, true);
+  assert.equal(f.balance, 1200);
+  const live = fixture(false);
+  live.env.SHOPIFY_BILLING_TEST = "true";
+  await assert.rejects(live.service.createCreditPurchase(live.admin, "shop", "based"));
 });
 
 test("another store, unknown purchase and uninstalled store cannot receive credits", async () => {

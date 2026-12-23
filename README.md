@@ -168,7 +168,15 @@ Before enabling purchases in production:
 3. Configure the app's `SHOPIFY_API_KEY` and canonical `SHOPIFY_APP_URL`. Approval returns to the embedded **Buy credits** page in Shopify Admin using the API key. Use `SHOPIFY_BILLING_TEST=true` in a separate development/staging environment; keep it `false` in production.
 4. On a development store, test approval, decline, repeat purchases, refresh after approval and duplicate webhook delivery. Confirm +1,000/+3,000 exactly once per approved purchase. No live charge is created by deployment.
 
-Purchases are created server-side with fixed USD prices. Credits are granted only after an authenticated Shopify API read reports `ACTIVE` and matches the stored purchase's shop, name, charge ID, price, currency and test flag. Both return-page reconciliation and authenticated webhooks use the same transaction, store lock and unique ledger key. The **Refresh payment status** button retries pending purchases if the merchant closed the approval page. Store redaction deletes purchase records along with the store; old webhooks cannot recreate them or award credits after redaction.
+Purchases are created server-side with fixed USD prices. Store the test flag returned by Shopify, which can mark a development store charge as a test even when the app requests live billing. An older pending record with the requested live flag can be reconciled as a test only for its previously bound charge ID. A requested test must never become a live charge.
+
+Credits require an authenticated Shopify API read with `ACTIVE` status and matching shop, name, charge ID, price and currency. Both the return page and authenticated webhooks use the same transaction, store lock and unique ledger key. The return page retries unresolved payments three times. **Refresh payment status** also retries pending purchases. Store redaction deletes purchase records along with the store.
+
+Before resubmission, verify approval and cancellation on a development store with production billing settings. Refresh and reopen the app, then uninstall and reinstall. Confirm the original grant is never duplicated and each new purchase requires separate approval. Deploy the web server build to the hosting provider for these changes to take effect.
+
+### Admin API IP allowlist
+
+Open **Dev Dashboard → Apps → CRO Add customers → Settings → IP allowlist → Manage**. Verify outbound addresses for the web process and any workers against the hosting provider and Shopify GraphQL/REST logs. Run **Test against recent traffic** for 30 days, investigate unexpected sources, then enable **Enforce IP allowlist** and save. Check the saved switch, the store's app security panel and recent Admin API calls for 403 errors. Add new addresses before hosting changes. Blocking all requests breaks installation, products and payments. See [Shopify IP allowlist](https://shopify.dev/docs/apps/build/dev-dashboard/ip-allowlist).
 
 References: [one-time purchases](https://shopify.dev/docs/apps/launch/billing/manual-pricing/support-one-time-purchases), [Shopify App Pricing limitations](https://shopify.dev/docs/apps/launch/billing/shopify-app-pricing).
 
