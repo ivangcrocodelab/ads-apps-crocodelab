@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 import db from "../app/db.server";
+import { CLICK_COST } from "../app/credit-policy";
 import {
   registerInstallation,
   uninstallShop,
@@ -618,7 +619,14 @@ test("MVP A/B/C acceptance and security", async (t) => {
   await t.test(
     "uninstall and redact stop ads and preserve only the bonus marker",
     async () => {
-      const token = (await issueAds(b.domain, verified))[0].token;
+      // The promotion test leaves less than the cost of one click.
+      await db.creditAccount.update({
+        where: { shopId: a.id },
+        data: { balance: CLICK_COST },
+      });
+      const [ad] = await issueAds(b.domain, verified);
+      assert.ok(ad, "The ad must be eligible before uninstall");
+      const token = ad.token;
       await age(token);
       await uninstallShop(a.domain);
       assert.equal((await issueAds(b.domain, verified)).length, 0);
